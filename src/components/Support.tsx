@@ -19,7 +19,7 @@ function Tickets() {
   const setT = useMutation({ mutationFn: ({ id, ...b }: { id: string; status?: string; priority?: string }) => api.setTicket(id, b), onSuccess: () => qc.invalidateQueries({ queryKey: ["tickets"] }) });
   return (
     <>
-      <div className="mb-4 max-w-48"><Select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All tickets</option>{["open", "pending", "resolved", "closed"].map((s) => <option key={s}>{s}</option>)}</Select></div>
+      <div className="mb-4 max-w-48"><Select aria-label="Filter by status" value={status} onChange={setStatus} options={[{ value: "", label: "All tickets" }, ...["open", "pending", "resolved", "closed"].map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) }))]} /></div>
       {q.isLoading ? <Skeleton className="h-48" /> : q.error ? <ErrorState message={errMsg(q.error)} onRetry={() => q.refetch()} /> : !q.data!.items.length ? <EmptyState title="No tickets">Tickets viewers raise in the Help centre appear here.</EmptyState> : (
         <ul className="grid gap-3">{q.data!.items.map((t) => (
           <li key={t.id} className="rounded-xl border border-line bg-surface" data-testid="admin-ticket">
@@ -27,8 +27,8 @@ function Tickets() {
             {open === t.id && <div className="border-t border-line p-3">
               <ul className="grid gap-2">{t.messages.map((m) => <li key={m.id} className={`rounded-lg px-3 py-2 text-sm ${m.from === "staff" ? "ml-8 bg-amber/15" : "mr-8 bg-surface-3"}`}><span className="block text-xs text-dim">{m.author} ({m.from}) · {fmtDateTime(m.at)}</span>{m.body}</li>)}</ul>
               <div className="mt-3 grid gap-2"><Field label="Reply">{(p) => <Textarea {...p} rows={3} value={body} onChange={(e) => setBody(e.target.value)} />}</Field>
-                <div className="flex flex-wrap items-end gap-2"><Field label="Set status after reply">{(p) => <Select {...p} value={next} onChange={(e) => setNext(e.target.value)}><option value="pending">Waiting for the viewer</option><option value="resolved">Resolved</option><option value="closed">Closed</option><option value="open">Open</option></Select>}</Field><Button onClick={() => reply.mutate(t.id)} loading={reply.isPending} disabled={body.trim().length < 2}><Send className="size-4" aria-hidden />Send reply</Button>
-                  <Select aria-label="Priority" className="ml-auto w-32" value={t.priority} onChange={(e) => setT.mutate({ id: t.id, priority: e.target.value })}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></Select></div></div></div>}
+                <div className="flex flex-wrap items-end gap-2"><Field label="Set status after reply">{(p) => <Select {...p} value={next} onChange={setNext} options={[{ value: "pending", label: "Waiting for the viewer" }, { value: "resolved", label: "Resolved" }, { value: "closed", label: "Closed" }, { value: "open", label: "Open" }]} />}</Field><Button onClick={() => reply.mutate(t.id)} loading={reply.isPending} disabled={body.trim().length < 2}><Send className="size-4" aria-hidden />Send reply</Button>
+                  <Select aria-label="Priority" className="ml-auto w-32" value={t.priority} onChange={(v) => setT.mutate({ id: t.id, priority: v })} options={[{ value: "low", label: "Low" }, { value: "normal", label: "Normal" }, { value: "high", label: "High" }]} /></div></div></div>}
           </li>))}</ul>)}
     </>
   );
@@ -45,7 +45,7 @@ function Campaigns() {
       <Card title="New campaign">
         <Notice tone="info" className="mb-3">Only viewers who opted in to WhatsApp updates are counted ({q.data?.optedIn ?? "…"} right now). Delivery is simulated: nothing leaves this demo.</Notice>
         <div className="grid gap-3"><Field label="Campaign name">{(p) => <Input {...p} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}</Field>
-          <Field label="Audience">{(p) => <Select {...p} value={f.audience} onChange={(e) => setF({ ...f, audience: e.target.value })}><option value="all">Everyone opted in</option><option value="premium">Premium subscribers</option><option value="hindi">Hindi-language viewers</option><option value="tamil">Tamil-language viewers</option></Select>}</Field>
+          <Field label="Audience">{(p) => <Select {...p} value={f.audience} onChange={(v) => setF({ ...f, audience: v })} options={[{ value: "all", label: "Everyone opted in" }, { value: "premium", label: "Premium subscribers" }, { value: "hindi", label: "Hindi-language viewers" }, { value: "tamil", label: "Tamil-language viewers" }]} />}</Field>
           <Field label="Message" hint={`${f.message.length}/300`}>{(p) => <Textarea {...p} rows={4} maxLength={300} value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} />}</Field>
           <div className="flex gap-2"><Button variant="secondary" onClick={() => send.mutate("preview")} loading={send.isPending} disabled={f.message.length < 5 || f.name.length < 3}>Preview</Button>{preview && <Button onClick={() => send.mutate("send")} loading={send.isPending}>Send (simulated) to {preview.recipients}</Button>}</div>
           {preview && <div className="rounded-xl bg-[#0b3d2e] p-3 text-sm" aria-label="WhatsApp message preview"><p className="text-xs text-white/60">Preview. {preview.recipients} recipients.</p><p className="mt-1 whitespace-pre-wrap">{f.message}</p>{preview.sample.length > 0 && <p className="mt-2 text-xs text-white/60">e.g. {preview.sample.join(", ")}</p>}</div>}</div></Card>

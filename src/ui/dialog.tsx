@@ -20,7 +20,7 @@ export function Dialog({ open, onClose, title, description, children, footer, cl
         <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
           <div className="flex items-start justify-between gap-4 border-b border-line-soft p-5 pb-4">
             <div><h2 id="dlg-title" className="text-lg font-semibold">{title}</h2>{description && <p className="mt-1 text-sm text-muted">{description}</p>}</div>
-            <button onClick={onClose} aria-label="Close" className="rounded-md p-1 text-muted hover:bg-white/8 hover:text-text"><X className="size-5" /></button>
+            <button onClick={onClose} aria-label="Close" className="rounded-md p-1 text-muted hover:bg-text/8 hover:text-text"><X className="size-5" /></button>
           </div>
           {children && <div className="overflow-y-auto p-5">{children}</div>}
           {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line-soft p-4">{footer}</div>}

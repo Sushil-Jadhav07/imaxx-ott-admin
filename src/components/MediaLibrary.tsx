@@ -46,7 +46,7 @@ export function MediaLibrary() {
       {q.isLoading ? <Skeleton className="h-64" /> : q.error ? <ErrorState message={errMsg(q.error)} onRetry={() => q.refetch()} /> : !ms.length ? <EmptyState title="No media yet">Upload a video to get started.</EmptyState> : (
         <ul className="grid gap-3" aria-label="Media assets">{ms.map((m) => (
           <li key={m.id} className="rounded-xl border border-line bg-surface p-4" data-testid="media-row">
-            <div className="flex flex-wrap items-start gap-3"><FileVideo className="mt-1 size-5 shrink-0 text-amber" aria-hidden />
+            <div className="flex flex-wrap items-start gap-3"><FileVideo className="mt-1 size-5 shrink-0 text-amber-ink" aria-hidden />
               <div className="min-w-0 flex-1"><p className="font-medium">{m.name}</p><p className="text-sm text-muted">{m.kind} · {m.source} · {Math.round(m.durationSec)} s · {m.aspectRatio} · added {fmtDate(m.createdAt)} · used by {m.usedBy} {m.usedBy === 1 ? "title" : "titles"}</p>
                 <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">Renditions: {m.renditions.length ? m.renditions.map((r) => <Badge key={r.label}>{r.label}</Badge>) : <span className="text-warn">none</span>}<span className="text-dim">Audio: {m.audioTracks.map((a) => a.label).join(", ") || "none"}</span></p>
                 <p className="mt-1 flex flex-wrap items-center gap-2 text-sm"><Badge tone={statusTone(m.validation.status)}>{m.validation.status}</Badge><span className="text-muted">{m.validation.messages.join(" · ")}</span></p>
@@ -70,7 +70,7 @@ function SubtitleDialog({ media, onClose, onChanged, canEdit }: { media: AdminMe
   return (
     <Dialog open={!!media} onClose={onClose} title={`Subtitles: ${media?.name ?? ""}`} description="AI drafts are simulated and always need a person to review and approve them before a title can be published." className="max-w-3xl">
       {media && !edit && <>
-        {canEdit && <div className="mb-4 flex flex-wrap items-end gap-2"><Field label="Language">{(p) => <Select {...p} value={lang} onChange={(e) => setLang(e.target.value)}>{LANGUAGES.map((l) => <option key={l}>{l}</option>)}</Select>}</Field>
+        {canEdit && <div className="mb-4 flex flex-wrap items-end gap-2"><Field label="Language">{(p) => <Select {...p} value={lang} onChange={setLang} options={[...LANGUAGES]} />}</Field>
           <Button onClick={() => gen.mutate()} loading={gen.isPending}><Sparkles className="size-4" aria-hidden />Generate AI draft</Button>
           <input ref={vtt} type="file" accept=".vtt,text/vtt" className="sr-only" aria-label="Import a WebVTT file" onChange={(e) => { const f = e.target.files?.[0]; if (f) imp.mutate(f); e.target.value = ""; }} /><Button variant="secondary" onClick={() => vtt.current?.click()} loading={imp.isPending}>Import .vtt</Button></div>}
         {media.subtitles.length === 0 ? <p className="text-sm text-muted">No subtitle tracks yet.</p> : <ul className="grid gap-2">{media.subtitles.map((s) => <li key={s.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-line p-3"><span className="font-medium">{s.label}</span>{s.ai && <Badge tone="info">AI draft</Badge>}<Badge tone={s.status === "approved" ? "ok" : "warn"}>{s.status}</Badge><span className="text-xs text-dim">{s.cues.length} lines{s.approvedBy ? ` · approved by ${s.approvedBy}` : ""}</span>

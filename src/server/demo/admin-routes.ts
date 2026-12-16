@@ -148,7 +148,7 @@ const routes: Route[] = [
       kpis: { revenue, transactions: tx.length, activeSubscribers: subs.filter((x) => x.status === "active" || x.status === "trialing").length, newSubscribers: subs.filter((x) => inRange(x.startedAt, from, to)).length, cancellations: cancels,
         watchHours: Math.round(stats.reduce((a, w) => a + w.seconds, 0) / 36) / 100, referrals: refs.length, qualifiedReferrals: refs.filter((x) => x.status === "qualified").length, refunds: Math.abs(refunds.reduce((a, t) => a + t.amount, 0)) },
       series: [...byDay].sort((a, b) => a[0].localeCompare(b[0])).map(([date, v]) => ({ date, revenue: v.revenue, watchHours: Math.round(v.watchHours * 10) / 10 })),
-      topTitles: [...top].sort((a, b) => b[1].seconds - a[1].seconds).slice(0, 8).map(([id, v]) => ({ id, name: store.get<Title>("titles", id)?.name ?? id, hours: Math.round(v.seconds / 36) / 100, views: v.views })),
+      topTitles: [...top].sort((a, b) => b[1].seconds - a[1].seconds).slice(0, 8).map(([id, v]) => ({ id, name: store.get<Title>("titles", id)?.name ?? id, type: store.get<Title>("titles", id)?.type ?? "movie", poster: store.get<Title>("titles", id)?.poster ?? "", hours: Math.round(v.seconds / 36) / 100, views: v.views })),
       planMix: [...planMix].map(([planId, count]) => ({ planId, name: (store.get<Plan>("plans", planId)?.name ?? planId) + " " + (store.get<Plan>("plans", planId)?.period ?? ""), count })),
       referralFunnel: { invited: refs.length, verified: refs.filter((x) => x.status !== "signed_up").length, qualified: refs.filter((x) => x.status === "qualified").length },
     };

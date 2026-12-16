@@ -10,7 +10,7 @@ export interface Analytics {
   range: { from?: string; to?: string };
   kpis: { revenue: number; transactions: number; activeSubscribers: number; newSubscribers: number; cancellations: number; watchHours: number; referrals: number; qualifiedReferrals: number; refunds: number };
   series: { date: string; revenue: number; watchHours: number }[];
-  topTitles: { id: string; name: string; hours: number; views: number }[];
+  topTitles: { id: string; name: string; type: "movie" | "series"; poster: string; hours: number; views: number }[];
   planMix: { planId: string; name: string; count: number }[];
   referralFunnel: { invited: number; verified: number; qualified: number };
 }

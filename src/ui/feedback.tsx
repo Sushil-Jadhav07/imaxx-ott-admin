@@ -24,7 +24,7 @@ export function ErrorState({ title = "Something went wrong", message, onRetry }:
       <AlertTriangle className="size-6 text-bad" aria-hidden />
       <h3 className="font-semibold">{title}</h3>
       {message && <p className="max-w-md text-sm text-muted">{message}</p>}
-      {onRetry && <button onClick={onRetry} className="mt-1 rounded-md border border-line px-3 py-1.5 text-sm hover:bg-white/8">Try again</button>}
+      {onRetry && <button onClick={onRetry} className="mt-1 rounded-md border border-line px-3 py-1.5 text-sm hover:bg-text/8">Try again</button>}
     </div>
   );
 }

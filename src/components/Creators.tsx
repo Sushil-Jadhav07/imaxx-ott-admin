@@ -45,10 +45,10 @@ export function LiveAdmin() {
         <div className="grid gap-3">
           <Field label="Title">{(p) => <Input {...p} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />}</Field>
           <Field label="Description">{(p) => <Textarea {...p} rows={2} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />}</Field>
-          <Field label="Creator">{(p) => <Select {...p} value={f.creatorId} onChange={(e) => setF({ ...f, creatorId: e.target.value })}>{d?.creators.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>}</Field>
+          <Field label="Creator">{(p) => <Select {...p} value={f.creatorId} onChange={(v) => setF({ ...f, creatorId: v })} options={(d?.creators ?? []).map((c) => ({ value: c.id, label: c.name }))} />}</Field>
           <Field label="Starts at">{(p) => <Input {...p} type="datetime-local" value={f.scheduledAt} onChange={(e) => setF({ ...f, scheduledAt: e.target.value })} />}</Field>
-          <Field label="Source video">{(p) => <Select {...p} value={f.mediaId} onChange={(e) => setF({ ...f, mediaId: e.target.value })}>{d?.media.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select>}</Field>
-          <Field label="Age rating">{(p) => <Select {...p} value={f.ageRating} onChange={(e) => setF({ ...f, ageRating: Number(e.target.value) })}>{[0, 7, 13, 16, 18].map((a) => <option key={a} value={a}>{a === 0 ? "U" : `${a}+`}</option>)}</Select>}</Field>
+          <Field label="Source video">{(p) => <Select {...p} value={f.mediaId} onChange={(v) => setF({ ...f, mediaId: v })} options={(d?.media ?? []).map((m) => ({ value: m.id, label: m.name }))} />}</Field>
+          <Field label="Age rating">{(p) => <Select {...p} value={String(f.ageRating)} onChange={(v) => setF({ ...f, ageRating: Number(v) })} options={[0, 7, 13, 16, 18].map((a) => ({ value: String(a), label: a === 0 ? "U" : `${a}+` }))} />}</Field>
         </div></Dialog>
       <ConfirmDialog open={!!del} onClose={() => setDel(null)} title="Delete this stream?" description="The stream is removed from the schedule." confirmLabel="Delete" danger onConfirm={async () => { await api.deleteLive(del!); qc.invalidateQueries({ queryKey: ["live"] }); }} />
     </>

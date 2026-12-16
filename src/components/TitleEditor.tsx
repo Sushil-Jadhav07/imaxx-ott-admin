@@ -18,7 +18,7 @@ const num = (v: unknown) => (v === "" || v == null ? undefined : Number(v));
 function CheckGroup({ label, options, value, onChange }: { label: string; options: readonly string[]; value: string[]; onChange: (v: string[]) => void }) {
   return (
     <fieldset className="grid gap-1.5"><legend className="text-[13px] font-medium text-muted">{label}</legend>
-      <div className="flex flex-wrap gap-1.5">{options.map((o) => { const on = value.includes(o); return <label key={o} className={`inline-flex h-8 cursor-pointer items-center rounded-full border px-3 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-amber ${on ? "border-amber bg-amber/15 text-amber" : "border-line text-muted"}`}><input type="checkbox" className="sr-only" checked={on} onChange={() => onChange(on ? value.filter((x) => x !== o) : [...value, o])} />{o}</label>; })}</div></fieldset>
+      <div className="flex flex-wrap gap-1.5">{options.map((o) => { const on = value.includes(o); return <label key={o} className={`inline-flex h-8 cursor-pointer items-center rounded-full border px-3 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-amber ${on ? "border-amber bg-amber/15 text-amber-ink" : "border-line text-muted"}`}><input type="checkbox" className="sr-only" checked={on} onChange={() => onChange(on ? value.filter((x) => x !== o) : [...value, o])} />{o}</label>; })}</div></fieldset>
   );
 }
 
@@ -47,7 +47,7 @@ export function TitleEditor({ id }: { id: string }) {
   const vids = (media.data?.items ?? []).filter((m) => m.kind === "video");
   return (
     <>
-      <Link href={`/content?type=${t.type}`} className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-white"><ArrowLeft className="size-4" aria-hidden />{t.type === "movie" ? "Movies" : "Series"}</Link>
+      <Link href={`/content?type=${t.type}`} className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-text"><ArrowLeft className="size-4" aria-hidden />{t.type === "movie" ? "Movies" : "Series"}</Link>
       <PageHead title={t.name} sub={`Last updated ${fmtDateTime(t.updatedAt)}`} actions={<><Badge tone={statusTone(t.status)}>{t.status}</Badge></>} />
       <div className="grid gap-4 xl:grid-cols-[1fr_22rem]">
         <form onSubmit={f.handleSubmit((v) => save.mutate(v), () => toast("Fix the highlighted fields", "bad"))} className="grid gap-4" noValidate aria-label="Title details">
@@ -58,9 +58,9 @@ export function TitleEditor({ id }: { id: string }) {
               <Field label="Synopsis" error={err.synopsis?.message} className="sm:col-span-2">{(p) => <Textarea {...p} rows={4} {...f.register("synopsis")} />}</Field>
               <Field label="Year" error={err.year?.message}>{(p) => <Input {...p} type="number" {...f.register("year", { valueAsNumber: true })} />}</Field>
               <Field label={t.type === "movie" ? "Runtime (minutes)" : "Typical episode length (minutes)"} error={err.runtimeMin?.message}>{(p) => <Input {...p} type="number" {...f.register("runtimeMin", { valueAsNumber: true })} />}</Field>
-              <Field label="Age rating" error={err.ageRating?.message}>{(p) => <Select {...p} {...f.register("ageRating", { valueAsNumber: true })}>{AGE_RATINGS.map((a) => <option key={a} value={a}>{a === 0 ? "U (all ages)" : `${a}+`}</option>)}</Select>}</Field>
+              <Field label="Age rating" error={err.ageRating?.message}>{(p) => <Controller control={f.control} name="ageRating" render={({ field }) => <Select {...p} value={String(field.value)} onChange={(v) => field.onChange(Number(v))} options={AGE_RATINGS.map((a) => ({ value: String(a), label: a === 0 ? "U (all ages)" : `${a}+` }))} />} />}</Field>
               <Field label="Director or showrunner">{(p) => <Input {...p} {...f.register("director")} />}</Field>
-              <Field label="Original language">{(p) => <Select {...p} {...f.register("language")}>{LANGUAGES.map((l) => <option key={l}>{l}</option>)}</Select>}</Field>
+              <Field label="Original language">{(p) => <Controller control={f.control} name="language" render={({ field }) => <Select {...p} value={field.value} onChange={field.onChange} options={[...LANGUAGES]} />} />}</Field>
               <div className="flex items-end"><Controller control={f.control} name="kids" render={({ field }) => <Switch checked={!!field.value} onChange={field.onChange} label="Kids title" description="Shown on Kids profiles if the age rating allows" />} /></div>
               <div className="sm:col-span-2"><Controller control={f.control} name="genres" render={({ field }) => <CheckGroup label="Genres" options={GENRES} value={field.value ?? []} onChange={field.onChange} />} />{err.genres && <p role="alert" className="mt-1 text-xs text-bad">{err.genres.message}</p>}</div>
             </div>
@@ -76,7 +76,7 @@ export function TitleEditor({ id }: { id: string }) {
           </Card>
           <Card title="Access and pricing">
             <div className="grid gap-3 sm:grid-cols-3">
-              <Field label="Who can watch" className="sm:col-span-3">{(p) => <Select {...p} {...f.register("access")}><option value="free">Free for everyone</option><option value="subscription">Subscribers (plan required)</option><option value="rent_buy">Rent or buy (pay per title)</option></Select>}</Field>
+              <Field label="Who can watch" className="sm:col-span-3">{(p) => <Controller control={f.control} name="access" render={({ field }) => <Select {...p} value={field.value} onChange={field.onChange} options={[{ value: "free", label: "Free for everyone" }, { value: "subscription", label: "Subscribers (plan required)" }, { value: "rent_buy", label: "Rent or buy (pay per title)" }]} />} />}</Field>
               {w.access === "rent_buy" && <>
                 <Field label="Rent price (₹)" error={err.rentPrice?.message}>{(p) => <Input {...p} type="number" {...f.register("rentPrice", { setValueAs: num })} />}</Field>
                 <Field label="Buy price (₹)" error={err.buyPrice?.message}>{(p) => <Input {...p} type="number" {...f.register("buyPrice", { setValueAs: num })} />}</Field>
@@ -86,13 +86,13 @@ export function TitleEditor({ id }: { id: string }) {
           </Card>
           <Card title="Artwork">
             <div className="grid gap-4 sm:grid-cols-[8rem_1fr]"><img src={w.poster || t.poster} alt="Poster preview" className="w-32 rounded-lg" />
-              <div className="grid gap-3"><div className="grid gap-3 sm:grid-cols-2"><Field label="Generated art style">{(p) => <Select {...p} {...f.register("artStyle")}>{STYLES.map((s) => <option key={s}>{s}</option>)}</Select>}</Field><Field label="Colour (0 to 360)">{(p) => <Input {...p} type="number" min={0} max={360} {...f.register("artHue", { valueAsNumber: true })} />}</Field></div>
+              <div className="grid gap-3"><div className="grid gap-3 sm:grid-cols-2"><Field label="Generated art style">{(p) => <Controller control={f.control} name="artStyle" render={({ field }) => <Select {...p} value={field.value} onChange={field.onChange} options={[...STYLES]} />} />}</Field><Field label="Colour (0 to 360)">{(p) => <Input {...p} type="number" min={0} max={360} {...f.register("artHue", { valueAsNumber: true })} />}</Field></div>
                 <p className="text-xs text-dim">Changing style or colour regenerates the original poster and backdrop when you save. Or upload your own (PNG, JPG or WebP, under 3 MB).</p>
                 <div className="flex flex-wrap gap-2">{([["poster", poster], ["backdrop", back]] as const).map(([k, ref]) => <span key={k}><input ref={ref} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" aria-label={`Upload ${k}`} onChange={(e) => { const fl = e.target.files?.[0]; if (fl) art.mutate({ file: fl, field: k }); e.target.value = ""; }} /><Button type="button" variant="secondary" size="sm" loading={art.isPending} onClick={() => ref.current?.click()}><Upload className="size-4" aria-hidden />Upload {k}</Button></span>)}</div></div></div>
           </Card>
           {t.type === "movie" && <Card title="Video">
-            <div className="grid gap-3 sm:grid-cols-2"><Field label="Main video" hint="Pick from the media library">{(p) => <Select {...p} {...f.register("mediaId", { setValueAs: (v) => v || undefined })}><option value="">None attached</option>{vids.map((m) => <option key={m.id} value={m.id}>{m.name} ({m.renditions.map((r) => r.label).join(", ")})</option>)}</Select>}</Field>
-              <Field label="Trailer">{(p) => <Select {...p} {...f.register("trailerMediaId", { setValueAs: (v) => v || undefined })}><option value="">None</option>{vids.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select>}</Field></div></Card>}
+            <div className="grid gap-3 sm:grid-cols-2"><Field label="Main video" hint="Pick from the media library">{(p) => <Controller control={f.control} name="mediaId" render={({ field }) => <Select {...p} value={field.value ?? ""} onChange={(v) => field.onChange(v || undefined)} options={[{ value: "", label: "None attached" }, ...vids.map((m) => ({ value: m.id, label: `${m.name} (${m.renditions.map((r) => r.label).join(", ")})` }))]} />} />}</Field>
+              <Field label="Trailer">{(p) => <Controller control={f.control} name="trailerMediaId" render={({ field }) => <Select {...p} value={field.value ?? ""} onChange={(v) => field.onChange(v || undefined)} options={[{ value: "", label: "None" }, ...vids.map((m) => ({ value: m.id, label: m.name }))]} />} />}</Field></div></Card>}
           {can("content.write") && <div className="sticky bottom-3 z-10 flex justify-end gap-2 rounded-xl border border-line bg-bg/95 p-3 backdrop-blur"><Button type="button" variant="ghost" onClick={() => f.reset(t as unknown as TitleInput)} disabled={!dirty}>Discard changes</Button><Button type="submit" loading={save.isPending} disabled={!dirty}>Save changes</Button></div>}
         </form>
 
@@ -108,9 +108,9 @@ export function TitleEditor({ id }: { id: string }) {
               {dirty && <p className="text-xs text-dim">Save your changes first.</p>}
               {can("content.write") && t.status !== "published" && <Button variant="ghost" onClick={() => setDlg("delete")}><Trash2 className="size-4" aria-hidden />Delete title</Button>}
             </div>
-            {t.status === "published" && (viewerUrl ? <p className="mt-3 text-xs text-dim">Viewer site: <a className="text-amber underline" href={`${viewerUrl}/title/${t.id}`} target="_blank" rel="noreferrer">open title page</a></p> : <p className="mt-3 text-xs text-dim">Published in this demo. Set NEXT_PUBLIC_VIEWER_URL to link to a Viewer deployment that reads the same catalogue.</p>)}
+            {t.status === "published" && (viewerUrl ? <p className="mt-3 text-xs text-dim">Viewer site: <a className="text-amber-ink underline" href={`${viewerUrl}/title/${t.id}`} target="_blank" rel="noreferrer">open title page</a></p> : <p className="mt-3 text-xs text-dim">Published in this demo. Set NEXT_PUBLIC_VIEWER_URL to link to a Viewer deployment that reads the same catalogue.</p>)}
           </Card>
-          {d.subtitles.length > 0 && <Card title="Subtitles on the attached video"><ul className="grid gap-1.5 text-sm">{d.subtitles.map((s) => <li key={s.id} className="flex items-center justify-between"><span>{s.label}{s.ai && " (AI draft)"}</span><Badge tone={s.status === "approved" ? "ok" : "warn"}>{s.status}</Badge></li>)}</ul><Link className="mt-2 inline-block text-sm text-amber hover:underline" href="/media">Review in media library</Link></Card>}
+          {d.subtitles.length > 0 && <Card title="Subtitles on the attached video"><ul className="grid gap-1.5 text-sm">{d.subtitles.map((s) => <li key={s.id} className="flex items-center justify-between"><span>{s.label}{s.ai && " (AI draft)"}</span><Badge tone={s.status === "approved" ? "ok" : "warn"}>{s.status}</Badge></li>)}</ul><Link className="mt-2 inline-block text-sm text-amber-ink hover:underline" href="/media">Review in media library</Link></Card>}
         </div>
       </div>
 
@@ -130,8 +130,8 @@ export function TitleEditor({ id }: { id: string }) {
           <Field label="Name" className="sm:col-span-2">{(p) => <Input {...p} value={epEdit.name ?? ""} onChange={(e) => setEpEdit({ ...epEdit, name: e.target.value })} />}</Field>
           <Field label="Synopsis" className="sm:col-span-2">{(p) => <Textarea {...p} rows={2} value={epEdit.synopsis ?? ""} onChange={(e) => setEpEdit({ ...epEdit, synopsis: e.target.value })} />}</Field>
           <Field label="Length (minutes)">{(p) => <Input {...p} type="number" value={epEdit.durationMin ?? 40} onChange={(e) => setEpEdit({ ...epEdit, durationMin: Number(e.target.value) })} />}</Field>
-          <Field label="Status">{(p) => <Select {...p} value={epEdit.status ?? "draft"} onChange={(e) => setEpEdit({ ...epEdit, status: e.target.value as Episode["status"] })}><option value="draft">Draft</option><option value="published">Published</option></Select>}</Field>
-          <Field label="Video" className="sm:col-span-2">{(p) => <Select {...p} value={epEdit.mediaId ?? ""} onChange={(e) => setEpEdit({ ...epEdit, mediaId: e.target.value || undefined })}><option value="">None</option>{vids.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select>}</Field></div>}
+          <Field label="Status">{(p) => <Select {...p} value={epEdit.status ?? "draft"} onChange={(v) => setEpEdit({ ...epEdit, status: v as Episode["status"] })} options={[{ value: "draft", label: "Draft" }, { value: "published", label: "Published" }]} />}</Field>
+          <Field label="Video" className="sm:col-span-2">{(p) => <Select {...p} value={epEdit.mediaId ?? ""} onChange={(v) => setEpEdit({ ...epEdit, mediaId: v || undefined })} options={[{ value: "", label: "None" }, ...vids.map((m) => ({ value: m.id, label: m.name }))]} />}</Field></div>}
       </Dialog>
       <ConfirmDialog open={dlg === "unpublish"} onClose={() => setDlg(null)} title={`Unpublish ${t.name}?`} description="Viewers can no longer find or play it, and anyone watching is stopped at their next check-in." confirmLabel="Unpublish" danger requireReason reasonLabel="Reason (saved in the audit log)" onConfirm={async (reason) => { await api.unpublishTitle(id, reason ?? ""); toast("Unpublished"); refresh(); }} />
       <ConfirmDialog open={dlg === "delete"} onClose={() => setDlg(null)} title={`Delete ${t.name}?`} description="This removes the title and its episodes. It cannot be undone." confirmLabel="Delete title" danger onConfirm={async () => { await api.deleteTitle(id); toast("Title deleted"); qc.invalidateQueries({ queryKey: ["titles"] }); router.push(`/content?type=${t.type}`); }} />
