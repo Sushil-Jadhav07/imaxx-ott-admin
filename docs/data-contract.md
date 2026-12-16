@@ -5,8 +5,8 @@ Both projects carry an identical copy of the fields below so the two apps agree 
 Replace them with the agreed IMAXX API schema when it exists, and keep the two copies in step until then.
 
 The route shapes under `/api/demo/*` (for example `GET /api/demo/titles`, `POST /api/demo/titles/:id/publish`) are the demo contract too. They are served by
-`src/server/demo/*-routes.ts` and called only from `src/api-client/admin.ts`. To connect a real API, re-implement `createAdminApi` (or pass a `baseUrl`
-and `fetcher`) and delete `src/server/demo`. The UI components do not import the demo server code.
+`src/demo/*-routes.js` and called only from `src/api-client/admin.js`. To connect a real API, re-implement `createAdminApi` (or pass a `baseUrl`
+and `fetcher`) and delete `src/demo/`. The UI components do not import the demo server code.
 
 ## Title
 
@@ -33,7 +33,7 @@ and `fetcher`) and delete `src/server/demo`. The UI components do not import the
 `status`: `draft → submitted → published`, plus `scheduled` (with `publishAt`), `unpublished` and `rejected`.
 
 * Only `published` titles are listed, searchable or playable. Scheduled titles flip to `published` when `publishAt` passes.
-* Publishing is validated (`publishProblems` in `src/server/demo/admin-routes.ts`): a synopsis; a valid, fully processed main video (or published episodes with video for a series); no unapproved subtitle drafts; a rent or buy price for `rent_buy`; and a release date for Coming soon titles.
+* Publishing is validated (`publishProblems` in `src/demo/admin-routes.js`): a synopsis; a valid, fully processed main video (or published episodes with video for a series); no unapproved subtitle drafts; a rent or buy price for `rent_buy`; and a release date for Coming soon titles.
 * Staff with the Creator role can only submit for review; a content manager publishes.
 * Unpublishing needs a reason. A viewer who is already watching is stopped at the next heartbeat.
 
@@ -48,7 +48,7 @@ Admin uploads and TMDB imports use image URLs instead. `artHue` and `artStyle` o
 
 ## Viewing access
 
-`evaluateAccess` (`src/server/demo/access.ts`) returns an `AccessDecision`:
+`evaluateAccess` (`src/demo/access.js`) returns an `AccessDecision`:
 `{ allowed, action, reason?, code?, entitlement?, needsPin?, rentCountdownMs? }` where `action` is one of
 `play, resume, subscribe, rent, buy, login, pin, blocked, unavailable, limit`.
 

@@ -3,7 +3,7 @@
 The staff dashboard for IMAXX TV, an OTT platform. One dashboard, with **Creator Management** as a section: catalogue (movies, series, episodes), media library,
 home page builder, moderation, creators, live streams, users and roles, pricing and offers, transactions and refunds, rewards and referrals, notifications and support, and settings.
 
-It is a standalone frontend demo. There is no backend, hosted database or credentials to set up: it runs from local seed data and a local SQLite file.
+It is a standalone frontend demo. There is no backend, hosted database or credentials to set up: it runs from built-in seed data kept in the browser.
 Payments, WhatsApp delivery, transcoding and AI subtitles are **simulated and labelled as such** in the UI.
 
 > This folder is one half of the IMAXX demo. The viewer-facing website is a separate, standalone project in the sibling `view` folder.
@@ -24,26 +24,44 @@ npm run dev
 
 The local demo stores of the two apps **sync only once both are connected to a shared API**. Until then, changes made in one app never appear in the other.
 
+## Tech stack
+
+**React 19 + JavaScript (JSX) + Tailwind CSS v4**, built with Vite. Routing by React Router, data by TanStack Query, forms by react-hook-form + zod.
+
+It is a **static site**: no Node.js server, database or API is needed to host it. The demo data and the demo "backend" run inside the browser.
+
 ## Quick start
 
-Requirements: **Node 22.13 or newer** (the demo store uses the built-in `node:sqlite`; verified on v22.23.3) and npm 10+. Google Chrome is only needed for the browser tests.
+Requirements: **Node 20.19 or newer** and npm 10+ (only to develop and build). Google Chrome is only needed for the browser tests.
 
 ```bash
 npm install
 npm run dev        # http://localhost:3001
 ```
 
-The first request creates `.demo/imaxx-demo.db` and seeds it. The seed is deterministic, so everyone starts from the same data.
-
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Development server on port 3001 |
-| `npm run build` then `npm run start` | Production build and run on port 3001 |
-| `npm run typecheck` / `npm run lint` | TypeScript and ESLint |
-| `npm run seed` | Open the demo store, seeding it only when empty |
-| `npm run reset` | Wipe and reseed the demo store (also Settings > Reset demo data, as a Super admin) |
-| `npm run tmdb:import` | Optional: replace the seed catalogue with real TMDB titles (needs your own `TMDB_READ_ACCESS_TOKEN`). Add `-- --add` to keep the seed titles |
-| `npm test` | Admin API checks, then browser checks (the app must be running) |
+| `npm run build` | Static production build in `dist/` |
+| `npm run preview` | Serve the built `dist/` locally |
+| `npm run lint` | ESLint |
+| `npm run test:api` | Checks of the demo backend (no server needed) |
+| `npm run test:ui` | Browser checks (needs `npm run dev` running) |
+
+## Deploying (for example Hostinger, adminimaxx.asynk.in)
+
+1. `npm run build`
+2. Upload **everything inside `dist/`** to the subdomain's web root (`public_html`). Include the hidden `.htaccess` file; turn on "show hidden files" in the file manager. Delete the old files first.
+3. Open the site and sign in with a demo account.
+
+`.htaccess` makes page reloads and direct links work, forces HTTPS and sets caching.
+
+## How the demo data works
+
+* The first visit creates the demo data. Changes are saved in **that browser only** (localStorage; uploaded files in IndexedDB). Another computer or browser starts from the fresh demo data.
+* **Settings > Reset demo data** (Super admin) starts over. Clearing the site's browser data does the same.
+* This is a demo, not security: the data, the demo passwords and the permission checks are all inside the public JavaScript. Use a real server before putting anything private here.
+* TMDB search shows sample suggestions only (a live token cannot be put in a public page).
 
 ## Demo sign-ins
 
@@ -59,34 +77,34 @@ Password `admin1234`, on the login page (the buttons fill the email for you). Ev
 | `creator@` | Creator (Studio Kaveri, scoped) | Only Studio Kaveri's titles and live streams |
 | `creator2@` | Creator (Rooftop Films, scoped) | Only Rooftop Films' titles and live streams |
 
-Each role gets a different menu, and the server rejects routes outside the role (a direct URL shows an access-denied message).
+Each role gets a different menu, and the demo backend rejects routes outside the role (a direct URL shows an access-denied message).
 
 ## Configuration (all optional)
 
-Copy `.env.example` to `.env`. Next.js reads it for the app; `tsx` scripts read it through `src/server/demo/env.ts`.
+Copy `.env.example` to `.env` before building. These values are public (they are built into the JavaScript): no secrets.
 
 | Variable | Effect |
 | --- | --- |
-| `IMAXX_OPTIONAL_FEATURES` | Comma list from `adTier, gift, watchParty, tipping, ppv, menuI18n`. All off by default (shown in Settings) |
-| `TMDB_READ_ACCESS_TOKEN` | TMDB **API Read Access Token**, server side only. Enables Import from TMDB in the title editor (text fields only) and `npm run tmdb:import`. Never sent to the browser or logged. Without it the editor offers bundled sample suggestions |
-| `NEXT_PUBLIC_VIEWER_URL` | Optional base URL of a Viewer deployment that reads the same catalogue. Adds an "open title page" link to published titles. Public build-time value: no secrets |
-| `IMAXX_DEMO_DIR`, `IMAXX_DEMO_DB` | Move the local store |
+| `VITE_OPTIONAL_FEATURES` | Comma list from `adTier, gift, watchParty, tipping, ppv, menuI18n`. All off by default (shown in Settings) |
+| `VITE_VIEWER_URL` | Base URL of a Viewer deployment. Adds an "open title page" link to published titles |
+| `VITE_SUPPORT_WHATSAPP` | Support number for the wa.me button |
 
 ## How it is built
 
 ```
-src/app/            Next.js App Router pages, plus thin route handlers: /api/demo/[...path], /art/[kind], /demo-assets/[...path]
+index.html, src/main.jsx, src/App.jsx   Vite entry and the React Router routes
+src/pages/          Overview and Login pages
 src/components/     Admin UI (shell, content list and title editor, media library, home builder, moderation, creators, pricing, rewards, support, users, settings)
-src/lib/client.ts   The one place the UI creates the API client, and the permission helper
+src/lib/client.js   The one place the UI creates the API client, and the permission helper
 src/api-client/     Typed feature methods the UI calls (publishTitle, saveHome, refund ...) and the transport
 src/contracts/      Types and Zod schemas (including the permission list)
 src/ui/             Shared UI kit (buttons, fields, dialogs, tables, toasts) and the design tokens in styles.css
-src/server/demo/    The local demo backend: router, staff auth and permissions, title lifecycle and publish validation, billing, rewards, SQLite store, seed
-assets/subs/        Sample subtitle files used by the seed
+src/demo/           The demo backend, running in the browser: router, staff sign-in and permissions, title lifecycle and publish validation, billing, rewards, data store, seed
+public/             .htaccess, favicon, logo and sample subtitle files (copied into dist/ as they are)
 ```
 
-* UI code calls only the typed methods in `src/api-client`. A thin route handler hands each request to `src/server/demo/admin-routes.ts`.
-* Permissions are enforced on the server for every route; the menu merely hides what a role cannot use. Creator accounts are scoped to their own titles and live streams.
+* UI code calls only the typed methods in `src/api-client`. `src/demo/transport.js` hands each request to `src/demo/admin-routes.js`.
+* The demo backend checks permissions on every route; the menu merely hides what a role cannot use. Creator accounts are scoped to their own titles and live streams.
 * **Publishing is validated** (`publishProblems`): a synopsis, a valid and fully processed main video (or published episodes for a series), no unapproved subtitle drafts, pricing for rent/buy titles, a release date for Coming soon titles. The editor lists what blocks publishing.
 * Subtitle AI drafts are labelled and must be approved before a title can publish. Uploads are validated by file signature, and a video gets only the rendition it really has.
 * Decisions (moderation, refunds, unpublishing, creator status) need a reason and are saved in the audit log.
@@ -99,36 +117,27 @@ Shared field definitions (titles, episodes, publish state, artwork, viewing acce
 * This Admin has its own seed and its own store. The Viewer project has a different one. They **do not sync**, even when run side by side on one machine.
 * Sample **video clips are not included**: the Admin never plays them, and uploads are validated rather than played. The seeded media records point at Viewer-hosted clip paths that do not resolve here.
 * Anything that needs both apps (publish reaching viewers, moderation of a real viewer report, support replies...) is listed in [docs/integration-tests.md](docs/integration-tests.md) as future integration testing.
-* `npm run reset` returns to the seed.
-
-### Optional: real TMDB data
-
-`npm run tmdb:import` fetches about 70 real titles (posters, backdrops, cast photos, ratings, official YouTube trailers) with **your own** token and writes them to this app's local store.
-Images load straight from TMDB's image servers; nothing is copied into the project.
-
-* Replace mode re-points every stored reference (watch history, rentals, reviews, banners) to a new title of the same kind and access class. `-- --add` keeps the existing titles instead.
-* `npm run reset` goes back to the fictional seed. TMDB data is free for non-commercial use under TMDB's terms. Check them before any commercial launch.
-* The imported data lives only in `.demo/`, which is git-ignored. Do not commit TMDB data.
+* **Settings > Reset demo data** returns to the seed.
 
 ## Connecting a real API
 
-Replace the demo pieces; the UI does not import `src/server/demo`.
+Replace the demo pieces; the UI reaches `src/demo/` only through `src/lib/client.js`.
 
 | Demo piece | File | Replace with |
 | --- | --- | --- |
-| Transport | `src/api-client/core.ts` (`baseUrl`, `fetcher`) | Real API base URL and auth |
-| Typed methods | `src/api-client/admin.ts` | Calls to the real IMAXX endpoints |
-| Staff auth, roles, audit | `src/server/demo/admin-routes.ts` | Your staff identity and permission service |
-| Refunds, invoices | `src/server/demo/billing.ts` | Payment gateway |
-| Uploads, transcoding, subtitles | `admin-routes.ts` (media section) | Object storage and a transcoding pipeline |
-| Metadata lookup | `src/server/demo/tmdb.ts` | Keep (server side) or your catalogue source |
-| Persistence and seed | `store.ts`, `seed.ts` | Your database |
+| Transport | `src/api-client/core.js` (`baseUrl`, `fetcher`) | Real API base URL and auth |
+| Typed methods | `src/api-client/admin.js` | Calls to the real IMAXX endpoints |
+| Staff auth, roles, audit | `src/demo/admin-routes.js` | Your staff identity and permission service |
+| Refunds, invoices | `src/demo/billing.js` | Payment gateway |
+| Uploads, transcoding, subtitles | `admin-routes.js` (media section) | Object storage and a transcoding pipeline |
+| Metadata lookup | `src/demo/tmdb.js` | Keep (server side) or your catalogue source |
+| Persistence and seed | `store.js`, `seed.js` | Your database |
 
 The `/api/demo/*` route shapes are a **demo contract**, not the IMAXX API.
 
 ## Tests
 
-The app must be running (`npm run dev`, or `npm run build && npm run start`). The API suite resets the demo store first.
+`test:api` needs nothing running. `test:ui` needs `npm run dev` in another terminal.
 
 * `npm run test:api` runs `scripts/e2e.mjs`: title lifecycle (create, validate, edit, publish, unpublish, delete), moderation and support decisions, rewards rules, role and creator scoping, home builder, subtitle approval gate, upload validation, creator live streams, Creator Management, refunds, CSV export.
 * `npm run test:ui` runs `scripts/ui-flows.mjs` in Chrome via Playwright: role menus and access denial, editing a title, the publish panel, Creator Management, and publishing a title.

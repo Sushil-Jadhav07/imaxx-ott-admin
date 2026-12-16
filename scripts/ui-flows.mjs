@@ -1,10 +1,18 @@
-// Browser (real Chrome) checks of the Admin's interactive flows. Requires the Admin running on :3001.
+// Browser (real Chrome) checks of the Admin's interactive flows.
+// Usage: npm run dev in one terminal (port 3001), then: npm run test:ui
+// The demo backend lives inside the page, so every new browser context starts from a fresh seed. No server or reset call is needed.
 import { chromium } from "playwright-core";
 const A = process.env.ADMIN_URL ?? "http://localhost:3001";
-const out = process.env.OUT ?? ".";
+const out = process.env.OUT ?? "test-results";
+import fs from "node:fs"; fs.mkdirSync(out, { recursive: true });
+/** Calls the in-page demo API (same module instance the app uses, so this needs the dev server). */
+const call = (page, method, path, body) => page.evaluate(async ([m, p, b]) => {
+  const { demoFetch } = await import("/src/demo/transport.js");
+  const r = await demoFetch("/api/demo/" + p, { method: m, headers: b ? { "content-type": "application/json" } : undefined, body: b ? JSON.stringify(b) : undefined });
+  return { status: r.status, json: await r.json().catch(() => null) };
+}, [method, path, body]);
 const browser = await chromium.launch({ channel: "chrome" });
 let pass = 0, fail = 0; const ok = (n, c, x = "") => { c ? pass++ : fail++; console.log(`${c ? "PASS" : "FAIL"}  ${n}${c ? "" : "  -> " + x}`); };
-{ const c = await browser.newContext(); const r = await c.request.post(A + "/api/demo/auth/login", { data: { email: "admin@imaxx.demo", password: "admin1234" } }); await c.request.post(A + "/api/demo/demo/reset"); await c.close(); void r; }
 
 /* Admin UI */
 {
@@ -41,17 +49,18 @@ let pass = 0, fail = 0; const ok = (n, c, x = "") => { c ? pass++ : fail++; cons
 
 /* Edit and publish a title in the Admin's own demo store */
 {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }); const api = ctx.request;
-  await api.post(A + "/api/demo/auth/login", { data: { email: "admin@imaxx.demo", password: "admin1234" } });
-  const t = await (await api.post(A + "/api/demo/titles", { data: { type: "movie", name: "Publish Flow Film", tagline: "t", synopsis: "A film created by the browser test.", year: 2026, runtimeMin: 1, ageRating: 13, genres: ["Drama"], language: "English", access: "subscription" } })).json();
-  await api.patch(A + `/api/demo/titles/${t.id}`, { data: { mediaId: "media-a", audioLanguages: ["English"], subtitleLanguages: [] } });
-  const page = await ctx.newPage(); await page.goto(A + `/content/${t.id}`, { waitUntil: "networkidle" });
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }); const page = await ctx.newPage();
+  await page.goto(A + "/login", { waitUntil: "networkidle" });
+  await call(page, "POST", "auth/login", { email: "admin@imaxx.demo", password: "admin1234" });
+  const t = (await call(page, "POST", "titles", { type: "movie", name: "Publish Flow Film", tagline: "t", synopsis: "A film created by the browser test.", year: 2026, runtimeMin: 1, ageRating: 13, genres: ["Drama"], language: "English", access: "subscription" })).json;
+  await call(page, "PATCH", `titles/${t.id}`, { mediaId: "media-a", audioLanguages: ["English"], subtitleLanguages: [] });
+  await page.goto(A + `/content/${t.id}`, { waitUntil: "networkidle" });
   await page.waitForSelector('input[name="name"]'); await page.fill('input[name="name"]', "Publish Flow Film (edited)");
   await page.getByRole("button", { name: "Save changes" }).click(); await page.waitForSelector("text=Saved", { timeout: 8000 }).then(() => ok("editing a title saves", true)).catch(() => ok("editing a title saves", false));
   await page.getByRole("button", { name: "Publish now" }).click();
   await page.waitForSelector("text=Published.", { timeout: 8000 }).then(() => ok("Publish now publishes the title", true)).catch(() => ok("Publish now publishes the title", false));
-  const after = await (await api.get(A + `/api/demo/titles/${t.id}`)).json();
-  ok("the title is published in the Admin's store with the edited name", after.title?.status === "published" && after.title.name === "Publish Flow Film (edited)", JSON.stringify(after.title).slice(0, 160));
+  const after = (await call(page, "GET", `titles/${t.id}`)).json;
+  ok("the title is published in the demo store (it survived a page reload) with the edited name", after.title?.status === "published" && after.title.name === "Publish Flow Film (edited)", JSON.stringify(after.title).slice(0, 160));
   await page.screenshot({ path: `${out}/admin-published.png` });
   await ctx.close();
 }

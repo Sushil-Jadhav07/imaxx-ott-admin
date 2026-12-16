@@ -1,7 +1,8 @@
-// API checks for the Admin, over real HTTP against the running Admin (default http://localhost:3001).
-// Usage: npm run dev (or build + start) in one terminal, then: npm run test:api
+// API checks for the Admin's demo backend (src/demo), run in-process: no server is needed.
+// Usage: npm run test:api
 // Everything here uses only the Admin's own demo store. Flows that need the Viewer app are listed in docs/integration-tests.md.
-const A = process.env.ADMIN_URL ?? "http://localhost:3001";
+import "./local-api.mjs"; // answers fetch() calls to the URL below from the demo backend
+const A = "http://admin.local";
 class Actor {
   constructor(base) { this.base = base; this.jar = new Map(); }
   async call(method, path, body) {
