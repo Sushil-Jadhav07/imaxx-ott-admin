@@ -1,36 +1,142 @@
+/**
+ * Transport for the IMAXX admin API (docs/api/ADMIN_API.md).
+ * - Envelope { success, data } / { success: false, error: { code, message, details } }
+ * - Bearer access token; refresh tokens work once, so all parallel requests share ONE refresh call.
+ * Everything is injectable (fetch, storage) so it can be tested with mocked responses in Node.
+ */
+
 /** One error type for every failed call so UI code can show `message` and branch on `code`. */
 export class ApiClientError extends Error {
-  constructor( status,  code, message,  details) {
-    super(message);this.status = status;this.code = code;this.details = details;;
+  constructor(status, code, message, details) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.details = details;
     this.name = "ApiClientError";
   }
 }
 
-export function makeRequester(opts = {}) {
-  const base = (opts.baseUrl ?? "") + "/api/demo";
-  return async function req(method, path, body) {
-    let res;
-    try {
-      res = await (opts.fetcher ?? fetch)(`${base}/${path}`, {
-        method, credentials: "include", headers: body instanceof FormData || body === undefined ? undefined : { "content-type": "application/json" },
-        body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
-      });
-    } catch {
-      throw new ApiClientError(0, "network", "Could not reach the server. Check your connection and try again.");
-    }
-    const ct = res.headers.get("content-type") ?? "";
-    if (!res.ok) {
-      let b = {};
-      try { b = ct.includes("json") ? await res.json() : {}; } catch { /* ignore */ }
-      throw new ApiClientError(res.status, b.error?.code ?? "error", b.error?.message ?? `Request failed (${res.status})`, b.error?.details);
-    }
-    return (ct.includes("json") ? await res.json() : await res.text()) ;
+export const TOKEN_KEY = "imaxx-admin-tokens";
+/** Codes that end the session: tokens are cleared and the admin signs in again. */
+export const SESSION_END_CODES = new Set(["SESSION_REVOKED", "REFRESH_TOKEN_EXPIRED", "INVALID_REFRESH_TOKEN", "INVALID_TOKEN", "ACCOUNT_DISABLED", "UNAUTHORIZED"]);
+
+/** Access + refresh tokens in localStorage (memory only when storage is blocked). */
+export function createTokenStore(storage) {
+  let memory = null;
+  const box = storage ?? (() => { try { return typeof localStorage === "undefined" ? null : localStorage; } catch { return null; } })();
+  return {
+    get() {
+      if (!box) return memory;
+      try { return JSON.parse(box.getItem(TOKEN_KEY)) || null; } catch { return null; }
+    },
+    set({ accessToken, refreshToken }) {
+      memory = { accessToken, refreshToken };
+      try { box?.setItem(TOKEN_KEY, JSON.stringify(memory)); } catch { /* storage blocked: this tab only */ }
+    },
+    clear() {
+      memory = null;
+      try { box?.removeItem(TOKEN_KEY); } catch { /* ignore */ }
+    },
   };
 }
 
-export const qs = (o) => {
+export const qs = (o = {}) => {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(o)) if (v !== undefined && v !== null && v !== "") p.set(k, String(v));
   const s = p.toString();
   return s ? `?${s}` : "";
 };
+
+export function createRequester({ baseUrl = "", fetcher, tokens = createTokenStore(), onSessionEnd = () => {} } = {}) {
+  const base = String(baseUrl).replace(/\/+$/, "") + "/admin";
+  const doFetch = (...a) => (fetcher ?? globalThis.fetch)(...a);
+  let refreshing = null;
+
+  const endSession = (code) => { tokens.clear(); onSessionEnd(code); };
+
+  /** One HTTP call, no token refresh. */
+  async function send(method, path, body, accessToken) {
+    const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+    const headers = {};
+    if (accessToken) headers.authorization = `Bearer ${accessToken}`;
+    if (body !== undefined && !isForm) headers["content-type"] = "application/json";
+    let res;
+    try {
+      res = await doFetch(base + path, { method, credentials: "omit", headers, body: body === undefined ? undefined : isForm ? body : JSON.stringify(body) });
+    } catch {
+      throw new ApiClientError(0, "NETWORK", "Could not reach the server. Check your internet connection and try again.");
+    }
+    let json = null;
+    try { json = await res.json(); } catch { /* not JSON */ }
+    if (res.ok && json && json.success === true) return json.data;
+    const e = json?.error;
+    if (e?.code) {
+      let message = e.message || `Request failed (${res.status}).`;
+      const wait = e.details?.retryAfter;
+      if (res.status === 429 && wait) message = `Too many attempts. Try again in ${Math.ceil(wait)} seconds.`;
+      throw new ApiClientError(res.status, e.code, message, e.details);
+    }
+    // The server answered in a shape the API documents do not describe: say so instead of guessing.
+    throw new ApiClientError(res.status, "UNEXPECTED_RESPONSE", `The server gave an unexpected answer (HTTP ${res.status}) for ${method} ${path.split("?")[0]}.`);
+  }
+
+  async function doRefresh(staleAccess) {
+    const used = tokens.get();
+    if (!used?.refreshToken) throw new ApiClientError(401, "INVALID_REFRESH_TOKEN", "Please sign in again.");
+    if (used.accessToken !== staleAccess) return; // another tab already saved a newer pair
+    try {
+      tokens.set(await send("POST", "/auth/refresh", { refreshToken: used.refreshToken }));
+    } catch (e) {
+      if (e.code !== "REFRESH_TOKEN_USED") throw e;
+      // Two refreshes raced (usually another tab). Re-read storage and try once more with the newest token.
+      await new Promise((r) => setTimeout(r, 400));
+      const now = tokens.get();
+      if (!now?.refreshToken) throw e;
+      if (now.refreshToken !== used.refreshToken) return;
+      tokens.set(await send("POST", "/auth/refresh", { refreshToken: now.refreshToken }));
+    }
+  }
+
+  /** Shared by every request that hit TOKEN_EXPIRED; also locked across tabs where the browser supports it. */
+  function refresh(staleAccess) {
+    const current = tokens.get();
+    if (current?.accessToken && current.accessToken !== staleAccess) return Promise.resolve();
+    if (!refreshing) {
+      const locks = globalThis.navigator?.locks;
+      const run = () => doRefresh(staleAccess);
+      refreshing = (locks ? locks.request("imaxx-admin-refresh", run) : run()).finally(() => { refreshing = null; });
+    }
+    return refreshing;
+  }
+
+  /**
+   * request("GET", "/titles") -> the `data` of the envelope.
+   * auth: false for the calls made without a token (login, forgot password).
+   */
+  async function request(method, path, body, { auth = true } = {}) {
+    if (!auth) return send(method, path, body);
+    const access = tokens.get()?.accessToken;
+    if (!access) { endSession("UNAUTHORIZED"); throw new ApiClientError(401, "UNAUTHORIZED", "Please sign in to continue."); }
+    try {
+      return await send(method, path, body, access);
+    } catch (e) {
+      if (e.code === "TOKEN_EXPIRED") {
+        try { await refresh(access); } catch (r) {
+          // Only a definite "no" ends the session; a network blip keeps it.
+          if (SESSION_END_CODES.has(r.code) || r.code === "REFRESH_TOKEN_USED") endSession(r.code);
+          throw r;
+        }
+        try {
+          return await send(method, path, body, tokens.get()?.accessToken);
+        } catch (again) {
+          if (SESSION_END_CODES.has(again.code)) endSession(again.code);
+          throw again;
+        }
+      }
+      if (SESSION_END_CODES.has(e.code)) endSession(e.code);
+      throw e;
+    }
+  }
+
+  return { request, tokens, base };
+}

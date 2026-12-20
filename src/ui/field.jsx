@@ -15,7 +15,7 @@ export function Field({ label, hint, error, children, className }) {
   const id = useId();
   const note = id + "-note";
   return (
-    <div className={cn("grid gap-1.5", className)}>
+    <div className={cn("grid content-start gap-1.5", className)}>
       <label htmlFor={id} className="text-[13px] font-medium text-muted">{label}</label>
       {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": error || hint ? note : undefined })}
       {(error || hint) && <p id={note} role={error ? "alert" : undefined} className={cn("text-xs", error ? "text-bad" : "text-dim")}>{error ?? hint}</p>}
@@ -23,18 +23,23 @@ export function Field({ label, hint, error, children, className }) {
   );
 }
 
-export function Switch({ checked, onChange, label, disabled, description }) {
+/** compact: just the toggle (the label becomes its accessible name), for table rows. */
+export function Switch({ checked, onChange, label, disabled, description, compact }) {
   const id = useId();
+  const toggle = (
+    <button id={id} role="switch" type="button" aria-checked={checked} aria-label={compact ? label : undefined} disabled={disabled} onClick={() => onChange(!checked)}
+      className={cn("relative mt-0.5 h-6 w-11 shrink-0 rounded-full border border-line transition-colors disabled:opacity-50", checked ? "bg-amber" : "bg-surface-3")}>
+      <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-all", checked ? "left-[22px]" : "left-0.5")} />
+    </button>
+  );
+  if (compact) return toggle;
   return (
     <div className="flex items-start justify-between gap-4">
       <div className="min-w-0">
         <label htmlFor={id} className="text-sm font-medium">{label}</label>
         {description && <p className="text-xs text-muted">{description}</p>}
       </div>
-      <button id={id} role="switch" type="button" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)}
-        className={cn("relative mt-0.5 h-6 w-11 shrink-0 rounded-full border border-line transition-colors disabled:opacity-50", checked ? "bg-amber" : "bg-surface-3")}>
-        <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-all", checked ? "left-[22px]" : "left-0.5")} />
-      </button>
+      {toggle}
     </div>
   );
 }

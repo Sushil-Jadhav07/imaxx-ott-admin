@@ -16,7 +16,7 @@ const themeScript = () => ({
 export default defineConfig({
   plugins: [react(), tailwindcss(), themeScript()],
   resolve: { alias: { "@": path.join(root, "src") } },
-  server: { port: 3001, strictPort: true, host: true },
-  preview: { port: 3001, strictPort: true, host: true },
+  server: { port: 5173, strictPort: true, host: true },
+  preview: { port: 5173, strictPort: true, host: true },
   build: { outDir: "dist", chunkSizeWarningLimit: 900 },
 });

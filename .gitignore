@@ -5,7 +5,7 @@ node_modules
 dist
 imaxx-admin-dist.zip
 
-# local demo store (created on first run; safe to delete, `npm run reset` recreates it)
+# leftover data from the old local demo
 .demo
 
 # environment files with real values
@@ -15,7 +15,6 @@ imaxx-admin-dist.zip
 
 # logs and test output
 *.log
-.demo-*.log
 .playwright-cli
 test-results
 playwright-report
@@ -23,3 +22,12 @@ playwright-report
 # OS / editor
 .DS_Store
 Thumbs.db
+
+# kept on developer machines only
+docs/api/
+scripts/
+tests/
+docs/data-contract.md
+docs/integration-tests.md
+AGENTS.md
+public/demo-assets/

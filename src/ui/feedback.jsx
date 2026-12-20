@@ -29,7 +29,7 @@ export function ErrorState({ title = "Something went wrong", message, onRetry })
 }
 
 const tones = { info: ["border-info/30 bg-info/8", Info, "text-info"], ok: ["border-ok/30 bg-ok/8", CheckCircle2, "text-ok"], warn: ["border-warn/35 bg-warn/8", AlertTriangle, "text-warn"], bad: ["border-bad/35 bg-bad/8", AlertTriangle, "text-bad"] } ;
-/** Inline notice. Use tone="warn" + label "Demo" for simulated behaviour. */
+/** Inline notice. */
 export function Notice({ tone = "info", title, children, className }) {
   const [box, Icon, color] = tones[tone];
   return (

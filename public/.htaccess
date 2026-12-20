@@ -1,6 +1,6 @@
 # IMAXX Admin: Apache / LiteSpeed rules (Hostinger and similar).
 # Vite copies this file into dist/ on `npm run build`. Upload everything inside dist/ (including this file) to the web root.
-# The dashboard is 100% static: no Node.js, no database and no API server are needed. The demo data lives in the browser.
+# The dashboard itself is static: no Node.js or database on this host. It calls the IMAXX API set at build time.
 
 Options -MultiViews -Indexes
 DirectoryIndex index.html

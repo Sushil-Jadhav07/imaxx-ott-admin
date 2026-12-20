@@ -1,81 +1,109 @@
-import { makeRequester, qs } from "./core";
+/** Typed methods for every admin endpoint the dashboard uses. Source of truth: docs/api/*.md. Never add an endpoint that is not there. */
+import { createRequester, qs } from "./core.js";
 
-export function createAdminApi(o = {}) {
-  const r = makeRequester(o);
-  const base = (o.baseUrl ?? "") + "/api/demo";
+export function createAdminApi(options = {}) {
+  const { request: r, tokens, base } = createRequester(options);
+  const open = { auth: false };
+  const get = (p, q) => r("GET", p + qs(q));
+  const post = (p, b) => r("POST", p, b);
+  const patch = (p, b) => r("PATCH", p, b);
+  const put = (p, b) => r("PUT", p, b);
+  const del = (p) => r("DELETE", p);
+  const id = encodeURIComponent;
+  const file = (fields) => { const f = new FormData(); for (const [k, v] of Object.entries(fields)) f.append(k, v); return f; };
+  const signedIn = (data) => { tokens.set(data); return data; };
+  /** /categories, /languages, /genres, /people share the same shape. */
+  const collection = (name) => ({
+    list: (q) => get(`/${name}`, q),
+    get: (i) => get(`/${name}/${id(i)}`),
+    create: (b) => post(`/${name}`, b),
+    update: (i, b) => patch(`/${name}/${id(i)}`, b),
+    remove: (i) => del(`/${name}/${id(i)}`),
+    reorder: (ids) => put(`/${name}/order`, { ids }),
+  });
+
   return {
-    login: (b) => r("POST", "auth/login", b),
-    logout: () => r("POST", "auth/logout"),
-    getMe: () => r("GET", "me"),
-    getAnalytics: (q) => r("GET", `analytics${qs(q)}`),
-    exportUrl: (report, q) => `${base}/analytics/export${qs({ report, ...q })}`,
-    // content
-    listTitles: (q) => r("GET", `titles${qs(q)}`),
-    getTitle: (id) => r("GET", `titles/${id}`),
-    createTitle: (b) => r("POST", "titles", b),
-    updateTitle: (id, b) => r("PATCH", `titles/${id}`, b),
-    publishTitle: (id) => r("POST", `titles/${id}/publish`),
-    scheduleTitle: (id, publishAt) => r("POST", `titles/${id}/schedule`, { publishAt }),
-    unpublishTitle: (id, reason) => r("POST", `titles/${id}/unpublish`, { reason }),
-    deleteTitle: (id) => r("DELETE", `titles/${id}`),
-    createEpisode: (titleId, b) => r("POST", `titles/${titleId}/episodes`, b),
-    updateEpisode: (id, b) => r("PATCH", `episodes/${id}`, b),
-    deleteEpisode: (id) => r("DELETE", `episodes/${id}`),
-    tmdbSearch: (q) => r("GET", `tmdb/search${qs({ q })}`),
-    // media
-    listMedia: () => r("GET", "media"),
-    uploadMedia: (form) => r("POST", "media/upload", form),
-    linkMedia: (b) => r("POST", "media/validate-url", b),
-    deleteMedia: (id) => r("DELETE", `media/${id}`),
-    generateSubtitles: (b) => r("POST", "subtitles/generate", b),
-    importSubtitles: (b) => r("POST", "subtitles/import", b),
-    saveSubtitles: (id, cues) => r("PATCH", `subtitles/${id}`, { cues }),
-    approveSubtitles: (id) => r("POST", `subtitles/${id}/approve`),
-    deleteSubtitles: (id) => r("DELETE", `subtitles/${id}`),
-    // home
-    getHome: () => r("GET", "home-config"),
-    saveHome: (b) => r("PUT", "home-config", b),
-    // moderation
-    getModeration: () => r("GET", "moderation"),
-    moderateTitle: (id, b) => r("POST", `moderation/title/${id}`, b),
-    moderateReview: (id, b) => r("POST", `moderation/review/${id}`, b),
-    moderateReport: (id, b) => r("POST", `moderation/report/${id}`, b),
-    // creators & live
-    getCreators: () => r("GET", "creators"),
-    setCreatorStatus: (id, b) => r("PATCH", `creators/${id}`, b),
-    getLive: () => r("GET", "live"),
-    createLive: (b) => r("POST", "live", b),
-    liveAction: (id, action) => r("POST", `live/${id}/${action}`),
-    deleteLive: (id) => r("DELETE", `live/${id}`),
-    // users & staff
-    getUsers: (q) => r("GET", `users${qs({ q })}`),
-    getUser: (id) => r("GET", `users/${id}`),
-    setUserStatus: (id, b) => r("PATCH", `users/${id}`, b),
-    getStaff: () => r("GET", "staff"),
-    createStaff: (b) => r("POST", "staff", b),
-    updateStaff: (id, b) => r("PATCH", `staff/${id}`, b),
-    saveRole: (id, permissions) => r("PUT", `roles/${id}`, { permissions }),
-    getAudit: () => r("GET", "audit"),
-    // pricing
-    getPricing: () => r("GET", "pricing"),
-    savePlan: (id, b) => r("PUT", `plans/${id}`, b),
-    createCoupon: (b) => r("POST", "coupons", b),
-    setCoupon: (code, active) => r("PATCH", `coupons/${code}`, { active }),
-    getTransactions: (q) => r("GET", `transactions${qs(q)}`),
-    refund: (id, reason) => r("POST", `transactions/${id}/refund`, { reason }),
-    invoiceUrl: (id) => `${base}/invoices/${encodeURIComponent(id)}`,
-    // rewards
-    getRewards: () => r("GET", "rewards-config"),
-    saveRewards: (b) => r("PUT", "rewards-config", b),
-    reviewFlag: (id, b) => r("POST", `flags/${id}`, b),
-    // support
-    getTickets: (status) => r("GET", `tickets${qs({ status })}`),
-    replyTicket: (id, b) => r("POST", `tickets/${id}/reply`, b),
-    setTicket: (id, b) => r("PATCH", `tickets/${id}`, b),
-    getNotificationHistory: () => r("GET", "notification-history"),
-    campaign: (b) => r("POST", "campaigns", b),
-    getSettings: () => r("GET", "settings"),
-    resetDemo: () => r("POST", "demo/reset"),
+    base,
+    tokens,
+    hasSession: () => !!tokens.get()?.accessToken,
+
+    auth: {
+      /** Returns { twoFactorRequired, challengeToken } or { admin, ... } (tokens are saved). */
+      login: async (email, password) => { const d = await r("POST", "/auth/login", { email, password }, open); return d.twoFactorRequired ? d : signedIn(d); },
+      login2fa: async (challengeToken, code) => signedIn(await r("POST", "/auth/login/2fa", { challengeToken, code }, open)),
+      forgot: (email) => r("POST", "/auth/password/forgot", { email }, open),
+      verifyOtp: (email, otp) => r("POST", "/auth/password/verify-otp", { email, otp }, open),
+      resetPassword: (resetToken, newPassword) => r("POST", "/auth/password/reset", { resetToken, newPassword }, open),
+      /** Tokens are cleared even when the server cannot be reached. */
+      logout: async () => { try { if (tokens.get()) await post("/auth/logout"); } finally { tokens.clear(); } },
+    },
+
+    me: {
+      get: () => get("/me"),
+      changePassword: (currentPassword, newPassword) => put("/me/password", { currentPassword, newPassword }),
+      setup2fa: () => post("/me/2fa/setup"),
+      enable2fa: (code) => post("/me/2fa/enable", { code }),
+      disable2fa: (password, code) => post("/me/2fa/disable", { password, code }),
+    },
+
+    permissions: () => get("/permissions"),
+    roles: { list: () => get("/roles"), create: (b) => post("/roles", b), update: (i, b) => patch(`/roles/${id(i)}`, b), remove: (i) => del(`/roles/${id(i)}`) },
+    staff: {
+      list: (q) => get("/staff", q),
+      invite: (b) => post("/staff", b),
+      update: (i, b) => patch(`/staff/${id(i)}`, b),
+      resendInvite: (i) => post(`/staff/${id(i)}/resend-invite`),
+      reset2fa: (i) => post(`/staff/${id(i)}/reset-2fa`),
+      revokeSessions: (i) => post(`/staff/${id(i)}/revoke-sessions`),
+    },
+    auditLogs: (q) => get("/audit-logs", q),
+
+    categories: collection("categories"),
+    languages: collection("languages"),
+    genres: collection("genres"),
+    people: collection("people"),
+
+    titles: {
+      ...collection("titles"),
+      publish: (i, publishAt) => post(`/titles/${id(i)}/publish`, publishAt ? { publishAt } : {}),
+      unpublish: (i) => post(`/titles/${id(i)}/unpublish`),
+      duplicate: (i) => post(`/titles/${id(i)}/duplicate`),
+    },
+    seasons: {
+      list: (titleId) => get(`/titles/${id(titleId)}/seasons`),
+      create: (titleId, b) => post(`/titles/${id(titleId)}/seasons`, b),
+      update: (i, b) => patch(`/seasons/${id(i)}`, b),
+      remove: (i) => del(`/seasons/${id(i)}`),
+      publish: (i, publishAt) => post(`/seasons/${id(i)}/publish`, publishAt ? { publishAt } : {}),
+    },
+    episodes: {
+      list: (seasonId) => get(`/seasons/${id(seasonId)}/episodes`),
+      create: (seasonId, b) => post(`/seasons/${id(seasonId)}/episodes`, b),
+      reorder: (seasonId, ids) => put(`/seasons/${id(seasonId)}/episodes/order`, { ids }),
+      get: (i) => get(`/episodes/${id(i)}`),
+      update: (i, b) => patch(`/episodes/${id(i)}`, b),
+      remove: (i) => del(`/episodes/${id(i)}`),
+      publish: (i, publishAt) => post(`/episodes/${id(i)}/publish`, publishAt ? { publishAt } : {}),
+      unpublish: (i) => post(`/episodes/${id(i)}/unpublish`),
+    },
+
+    images: {
+      upload: (kind, blob) => post("/uploads/image", file({ kind, file: blob })),
+      list: (q) => get("/media/images", q),
+    },
+    videos: {
+      startForTitle: (titleId, purpose, fileName) => post(`/titles/${id(titleId)}/videos`, { purpose, fileName }),
+      startForEpisode: (episodeId, fileName) => post(`/episodes/${id(episodeId)}/videos`, { fileName }),
+      resume: (i) => post(`/videos/${id(i)}/upload`),
+      forTitle: (titleId) => get(`/titles/${id(titleId)}/videos`),
+      forEpisode: (episodeId) => get(`/episodes/${id(episodeId)}/videos`),
+      get: (i) => get(`/videos/${id(i)}`),
+      library: (q) => get("/media/videos", q),
+      preview: (i) => get(`/videos/${id(i)}/preview`),
+      markers: (i, b) => put(`/videos/${id(i)}/markers`, b),
+      addSubtitles: (i, blob, languageCode, label) => post(`/videos/${id(i)}/subtitles`, file({ file: blob, languageCode, label })),
+      removeSubtitles: (i, languageCode) => del(`/videos/${id(i)}/subtitles/${id(languageCode)}`),
+      remove: (i) => del(`/videos/${id(i)}`),
+    },
   };
 }
-
