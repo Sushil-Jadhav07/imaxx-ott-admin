@@ -8,7 +8,7 @@ import { cancelUpload, heldFile } from "@/lib/uploads";
 import { Markers } from "./Markers";
 import { Player } from "./Player";
 import { Subtitles } from "./Subtitles";
-import { useLiveVideo, VIDEO_MESSAGES, VIDEO_STATUS_LABEL } from "./shared";
+import { isImport, useLiveVideo, VIDEO_MESSAGES, videoStatusText } from "./shared";
 
 export function Progress({ label, value }) {
   return (
@@ -30,21 +30,24 @@ export function VideoCard({ video: initial, note, withMarkers, onChanged, onResu
   const [preview, setPreview] = useState(false); const [del, setDel] = useState(false); const player = useRef(null); const picker = useRef(null);
   const readOnly = !can("content.edit");
   const uploading = job?.state === "uploading";
-  const waiting = video.status === "awaiting_upload" && !uploading && job?.state !== "done";
+  const imported = isImport(video.id);
+  const importing = imported && video.status === "awaiting_upload";
+  const waiting = video.status === "awaiting_upload" && !importing && !uploading && job?.state !== "done";
   const audio = video.audioTracks?.map((a) => a.name || a.language).join(", ");
   const retry = () => { const file = heldFile(video.id); if (file) onResume(video, file); else picker.current?.click(); };
 
   return (
     <li className="grid gap-3 rounded-xl border border-line p-3">
       <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0"><p className="truncate text-sm font-medium">{video.originalFilename}</p>{note && <p className="text-xs text-dim">{note}</p>}</div>
-        <Badge tone={statusTone(video.status)}>{uploading ? "uploading" : (VIDEO_STATUS_LABEL[video.status] ?? video.status)}</Badge>
+        <div className="min-w-0"><p className="truncate text-sm font-medium">{video.originalFilename || (imported ? "Imported from a link" : "Video")}</p>{note && <p className="text-xs text-dim">{note}</p>}</div>
+        <Badge tone={statusTone(video.status)}>{videoStatusText(video, job)}</Badge>
       </div>
 
       {uploading && <><Progress label="Uploading" value={job.percent} /><p className="text-xs text-dim">You can move around the dashboard. Do not close this tab.</p><Button size="sm" variant="ghost" className="justify-self-start" onClick={() => cancelUpload(video.id)}><X className="size-4" aria-hidden />Cancel upload</Button></>}
       {job?.state === "error" && video.status === "awaiting_upload" && <Notice tone="bad">{job.error}</Notice>}
       {video.status === "processing" && <Progress label="Processing" value={video.encodeProgress ?? 0} />}
       {video.status === "awaiting_upload" && job?.state === "done" && <p className="text-xs text-muted">The file has arrived. Waiting for processing to start…</p>}
+      {importing && <p className="text-xs text-muted">The server is fetching the file from the link. This can take a while for a full movie.</p>}
       {pollError && <p role="alert" className="text-xs text-bad">Could not check the progress: {errMsg(pollError, VIDEO_MESSAGES)}</p>}
       {waiting && job?.state !== "error" && <p className="text-xs text-muted">The file has not arrived. Choose the same file to continue the upload.</p>}
       {waiting && !readOnly && (

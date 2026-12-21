@@ -21,10 +21,29 @@ export const VIDEO_MESSAGES = {
 
 export const VIDEO_STATUS_LABEL = { awaiting_upload: "waiting for file", processing: "processing", ready: "ready", failed: "failed" };
 
+/*
+ * Videos imported from a link in this browser. The video object does not say how a file is arriving, and without this
+ * an import that has not arrived yet would look like an upload waiting for the admin to pick the file again.
+ */
+const IMPORTS_KEY = "imaxx-admin-imports";
+const storedImports = () => { try { const v = JSON.parse(localStorage.getItem(IMPORTS_KEY)); return Array.isArray(v) ? v : []; } catch { return []; } };
+let imports = null;
+export const isImport = (id) => (imports ??= storedImports()).includes(id);
+export function markImport(id) {
+  imports = [id, ...(imports ?? storedImports()).filter((x) => x !== id)].slice(0, 100);
+  try { localStorage.setItem(IMPORTS_KEY, JSON.stringify(imports)); } catch { /* storage blocked: this tab only */ }
+}
+
+/** The words on the status chip. */
+export const videoStatusText = (video, job) =>
+  job?.state === "uploading" ? "uploading"
+    : video.status === "awaiting_upload" && isImport(video.id) ? "importing"
+    : (VIDEO_STATUS_LABEL[video.status] ?? video.status);
+
 export const useUploadJob = (videoId) => useSyncExternalStore(subscribeUploads, () => uploadsSnapshot().get(videoId));
 
 /**
- * One video, re-read every 5 s while it is encoding (the server asks the video host on each read).
+ * One video, re-read every 5 s while it is encoding or being imported (the server asks the video host on each read).
  * onSettled runs when it turns ready or failed.
  */
 export function useLiveVideo(initial, onSettled) {
@@ -37,7 +56,7 @@ export function useLiveVideo(initial, onSettled) {
     enabled: !settled(initial.status) && job?.state !== "uploading",
     refetchInterval: (query) => {
       const status = query.state.data?.status ?? initial.status;
-      return !settled(status) && (status === "processing" || job?.state === "done") ? 5000 : false;
+      return !settled(status) && (status === "processing" || job?.state === "done" || isImport(initial.id)) ? 5000 : false;
     },
   });
   const video = !settled(initial.status) && q.data ? q.data : initial;

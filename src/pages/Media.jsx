@@ -9,7 +9,7 @@ import { fmtDuration } from "@/lib/rules";
 import { PageHead } from "@/components/ui";
 import { Pager, QueryState, useFilters } from "@/components/list";
 import { Progress } from "@/components/video/VideoCard";
-import { useLiveVideo, VIDEO_MESSAGES, VIDEO_STATUS_LABEL } from "@/components/video/shared";
+import { isImport, useLiveVideo, VIDEO_MESSAGES, VIDEO_STATUS_LABEL, videoStatusText } from "@/components/video/shared";
 
 const LIMIT = 20;
 
@@ -23,14 +23,14 @@ function Row({ item, onSettled }) {
   const label = item.ownerLabel ?? "Unknown owner";
   return (
     <Tr>
-      <Td><p className="font-medium">{label}</p><p className="max-w-64 truncate text-xs text-dim">{video.originalFilename}</p></Td>
+      <Td><p className="font-medium">{label}</p><p className="max-w-64 truncate text-xs text-dim">{video.originalFilename || (isImport(video.id) ? "Imported from a link" : "")}</p></Td>
       <Td className="text-muted">{video.purpose}{video.isCurrent ? ", current" : ""}</Td>
-      <Td><Badge tone={statusTone(video.status)}>{job?.state === "uploading" ? "uploading" : (VIDEO_STATUS_LABEL[video.status] ?? video.status)}</Badge></Td>
+      <Td><Badge tone={statusTone(video.status)}>{videoStatusText(video, job)}</Badge></Td>
       <Td className="w-56">
         {job?.state === "uploading" ? <Progress label="Uploading" value={job.percent} />
           : video.status === "processing" ? <Progress label="Processing" value={video.encodeProgress ?? 0} />
           : video.status === "failed" ? <span className="text-xs text-bad">{video.failureReason || "Processing failed"}</span>
-          : <span className="text-muted">{video.status === "ready" ? fmtDuration(video.durationSeconds) : "No file yet"}</span>}
+          : <span className="text-muted">{video.status === "ready" ? fmtDuration(video.durationSeconds) : isImport(video.id) ? "Fetching from the link" : "No file yet"}</span>}
       </Td>
       <Td className="whitespace-nowrap text-muted">{fmtDateTime(video.createdAt)}</Td>
       <Td className="text-right"><Button size="sm" variant="secondary" aria-label={`Open ${label}`} onClick={open}>Open</Button></Td>

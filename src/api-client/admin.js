@@ -150,6 +150,9 @@ export function createAdminApi(options = {}) {
     videos: {
       startForTitle: (titleId, purpose, fileName) => post(`/titles/${id(titleId)}/videos`, { purpose, fileName }),
       startForEpisode: (episodeId, fileName) => post(`/episodes/${id(episodeId)}/videos`, { fileName }),
+      /** The server fetches the file from the link itself (Dropbox, Google Drive, any direct download). */
+      importForTitle: (titleId, purpose, url) => post(`/titles/${id(titleId)}/videos/import`, { purpose, url }),
+      importForEpisode: (episodeId, url) => post(`/episodes/${id(episodeId)}/videos/import`, { url }),
       resume: (i) => post(`/videos/${id(i)}/upload`),
       forTitle: (titleId) => get(`/titles/${id(titleId)}/videos`),
       forEpisode: (episodeId) => get(`/episodes/${id(episodeId)}/videos`),

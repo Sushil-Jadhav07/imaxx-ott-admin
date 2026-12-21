@@ -168,8 +168,8 @@ function TitleEditor({ id }) {
           <PublishPanel title={t} missing={missingForPublish(t, { liveEpisodes, hasReadyVideo })} dirty={dirty} refresh={refresh} />
           <Card title="Videos">
             <div className="grid gap-6">
-              {t.type === "movie" && <VideoPanel ownerType="title" ownerId={t.id} purpose="main" heading="Movie" onReady={reloadTitle} />}
-              <VideoPanel ownerType="title" ownerId={t.id} purpose="trailer" heading="Trailer" />
+              {t.type === "movie" && <VideoPanel ownerType="title" ownerId={t.id} purpose="main" movie heading="Movie" onReady={reloadTitle} />}
+              <VideoPanel ownerType="title" ownerId={t.id} purpose="trailer" movie={t.type === "movie"} heading="Trailer" />
             </div>
           </Card>
         </div>

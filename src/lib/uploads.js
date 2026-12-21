@@ -28,6 +28,8 @@ export async function startUpload(videoId, file, signature) {
     endpoint: signature.endpoint,
     headers: signature.headers,
     metadata: { filetype: file.type || signature.metadata?.filetype || "video/mp4", title: signature.metadata?.title ?? file.name },
+    // One request per 50 MB: a dropped connection repeats at most that much, and the retries start again after every chunk that arrives.
+    chunkSize: 50 * 1024 * 1024,
     retryDelays: [0, 3000, 5000, 10000, 20000],
     // The video id is part of the key: the same file sent to another video must not resume into this one.
     fingerprint: async () => ["imaxx", videoId, file.name, file.size, file.lastModified].join("-"),
