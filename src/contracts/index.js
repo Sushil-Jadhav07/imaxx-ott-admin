@@ -37,3 +37,27 @@ export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif
 export const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 export const IMAGE_MIN_PX = 100;
 export const SUBTITLE_MAX_BYTES = 2 * 1024 * 1024;
+
+/* ───────────── home builder, plans, coupons, ads (OpenAPI: /admin/home, /admin/plans, /admin/coupons, /admin/ads) ───────────── */
+export const HOME_PAGES = [["home", "Home"], ["movies", "Movies"], ["series", "Series"], ["kids", "Kids"]];
+export const ROW_TYPES = [
+  ["hero_banner", "Hero banner"], ["curated", "Picked by hand"], ["top10", "Top 10"], ["category", "Category"], ["genre", "Genre"], ["language", "Language"],
+  ["new_releases", "New releases"], ["coming_soon", "Coming soon"], ["continue_watching", "Continue watching"], ["watchlist", "Watchlist"],
+];
+/** Rows whose titles the admin sets by hand, with the most each one takes. */
+export const ROW_ITEM_LIMIT = { hero_banner: 10, curated: 50, top10: 10 };
+export const AUTO_ROW_TYPES = ["category", "genre", "language", "new_releases", "coming_soon"];
+/** Row types that need config.<key>: [key, label, api collection]. */
+export const ROW_REF = { category: ["categoryId", "Category", "categories"], genre: ["genreId", "Genre", "genres"], language: ["languageId", "Language", "languages"] };
+export const ROW_SORTS = [["newest", "Newest first"], ["title", "Title A to Z"], ["release", "Release date"]];
+export const CARD_STYLES = [["poster", "Poster"], ["landscape", "Landscape"], ["numbered", "Numbered"]];
+export const APP_PLATFORMS = [["mobile", "Mobile"], ["tv", "TV"], ["web", "Web"]];
+
+export const PLAN_PERIODS = [["monthly", "Monthly", "a month"], ["quarterly", "Quarterly (3 months)", "every 3 months"], ["yearly", "Yearly", "a year"]];
+export const VIDEO_QUALITIES = ["480p", "720p", "1080p"];
+export const COUPON_TYPES = [["percent", "Percent off"], ["amount", "Rupees off"], ["free_trial", "Free trial (days)"]];
+
+export const AD_PLATFORMS = [
+  ["android", "Android"], ["ios", "iOS"], ["web", "Web"], ["android_tv", "Android TV"], ["fire_tv", "Fire TV"], ["jio_stb", "Jio set-top box"],
+  ["tizen", "Samsung TV (Tizen)"], ["webos", "LG TV (webOS)"], ["vidaa", "VIDAA"], ["tvos", "Apple TV (tvOS)"], ["roku", "Roku"],
+];

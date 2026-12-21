@@ -111,3 +111,17 @@ export const fmtDuration = (s) => {
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = Math.round(s % 60);
   return h ? `${h}h ${m}m` : m ? `${m}m ${x}s` : `${x}s`;
 };
+
+/**
+ * VALIDATION_ERROR puts field errors in details.issues: [{ path, message }].
+ * fieldOf(path) names the form field that shows it; anything it does not know is returned in `rest`.
+ */
+export function splitIssues(details, fieldOf) {
+  const fields = {}, rest = [];
+  for (const { path, message } of details?.issues ?? []) {
+    const key = Array.isArray(path) ? path.join(".") : String(path ?? "");
+    const field = fieldOf(key);
+    if (field) fields[field] ??= message; else rest.push(key ? `${key}: ${message}` : message);
+  }
+  return { fields, rest };
+}

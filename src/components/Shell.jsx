@@ -1,6 +1,6 @@
 import { cancelAllUploads } from "@/lib/uploads";
 import { useQueryClient } from "@tanstack/react-query";
-import { Clapperboard, Film, HardDrive, History, Languages, LayoutDashboard, LogOut, Menu, ShieldCheck, Tags, Shapes, UserRound, Users, UserSquare2, X } from "lucide-react";
+import { Clapperboard, CreditCard, Film, HardDrive, History, Languages, LayoutDashboard, LayoutTemplate, LogOut, Megaphone, Menu, ShieldCheck, Tags, Shapes, TicketPercent, UserRound, Users, UserSquare2, X } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { Button, ErrorState, Skeleton, ThemeToggle } from "@/ui";
@@ -14,10 +14,14 @@ const NAV = [
   { href: "/content?type=movie", label: "Movies", icon: Film, perm: "content.view", group: "Catalogue" },
   { href: "/content?type=series", label: "Series", icon: Clapperboard, perm: "content.view", group: "Catalogue" },
   { href: "/media", label: "Media library", icon: HardDrive, perm: "content.view", group: "Catalogue" },
+  { href: "/home-builder", label: "Home builder", icon: LayoutTemplate, perm: "home.manage", group: "Catalogue" },
   { href: "/categories", label: "Categories", icon: Tags, perm: ["categories.manage", "content.view"], group: "Catalogue setup" },
   { href: "/languages", label: "Languages", icon: Languages, perm: ["languages.manage", "content.view"], group: "Catalogue setup" },
   { href: "/genres", label: "Genres", icon: Shapes, perm: ["content.view", "content.edit"], group: "Catalogue setup" },
   { href: "/people", label: "People", icon: UserSquare2, perm: "content.view", group: "Catalogue setup" },
+  { href: "/plans", label: "Plans", icon: CreditCard, perm: "plans.manage", group: "Money" },
+  { href: "/coupons", label: "Coupons", icon: TicketPercent, perm: "coupons.manage", group: "Money" },
+  { href: "/ads", label: "Ads", icon: Megaphone, perm: "ads.manage", group: "Money" },
   { href: "/staff", label: "Staff", icon: Users, perm: "staff.view", group: "Administration" },
   { href: "/roles", label: "Roles", icon: ShieldCheck, perm: "staff.view", group: "Administration" },
   { href: "/audit", label: "Audit log", icon: History, perm: "audit.view", group: "Administration" },

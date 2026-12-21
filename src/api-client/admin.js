@@ -87,6 +87,36 @@ export function createAdminApi(options = {}) {
       unpublish: (i) => post(`/episodes/${id(i)}/unpublish`),
     },
 
+    /** Home page builder. `page` is home | movies | series | kids. */
+    home: {
+      rows: (page) => get(`/home/pages/${id(page)}/rows`),
+      createRow: (page, b) => post(`/home/pages/${id(page)}/rows`, b),
+      reorder: (page, ids) => put(`/home/pages/${id(page)}/rows/order`, { ids }),
+      preview: (page, q) => get(`/home/pages/${id(page)}/preview`, q),
+      updateRow: (i, b) => patch(`/home/rows/${id(i)}`, b),
+      removeRow: (i) => del(`/home/rows/${id(i)}`),
+      duplicateRow: (i, page) => post(`/home/rows/${id(i)}/duplicate`, { page }),
+      setItems: (i, titleIds) => put(`/home/rows/${id(i)}/items`, { titleIds }),
+      setBanners: (i, banners) => put(`/home/rows/${id(i)}/banners`, { banners }),
+    },
+    plans: {
+      list: () => get("/plans"),
+      create: (b) => post("/plans", b),
+      update: (i, b) => patch(`/plans/${id(i)}`, b),
+      remove: (i) => del(`/plans/${id(i)}`),
+      reorder: (ids) => put("/plans/order", { ids }),
+    },
+    /** Coupons have no delete in the API: they are deactivated with update({ isActive: false }). */
+    coupons: {
+      list: (q) => get("/coupons", q),
+      create: (b) => post("/coupons", b),
+      update: (i, b) => patch(`/coupons/${id(i)}`, b),
+    },
+    ads: {
+      settings: () => get("/ads/settings"),
+      save: (platform, b) => put(`/ads/settings/${id(platform)}`, b),
+    },
+
     images: {
       upload: (kind, blob) => post("/uploads/image", file({ kind, file: blob })),
       list: (q) => get("/media/images", q),

@@ -16,6 +16,10 @@ const People = lazy(() => import("@/pages/People"));
 const Audit = lazy(() => import("@/pages/Audit"));
 const Roles = lazy(() => import("@/pages/Roles"));
 const Staff = lazy(() => import("@/pages/Staff"));
+const HomeBuilder = lazy(() => import("@/pages/HomeBuilder"));
+const Plans = lazy(() => import("@/pages/Plans"));
+const Coupons = lazy(() => import("@/pages/Coupons"));
+const Ads = lazy(() => import("@/pages/Ads"));
 
 /** Sets the tab title: "<page> | IMAXX Admin", or plain "IMAXX Admin" when no page title is given. */
 function Page({ title, children }) {
@@ -66,6 +70,10 @@ export function App() {
             <Route path="/content" element={page("Catalogue", <Titles />)} />
             <Route path="/content/:id" element={page("Edit title", <TitleEditor />)} />
             <Route path="/media" element={page("Media library", <Media />)} />
+            <Route path="/home-builder" element={page("Home builder", <HomeBuilder />)} />
+            <Route path="/plans" element={page("Plans", <Plans />)} />
+            <Route path="/coupons" element={page("Coupons", <Coupons />)} />
+            <Route path="/ads" element={page("Ads", <Ads />)} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
