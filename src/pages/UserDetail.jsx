@@ -1,4 +1,4 @@
-/** One user (/admin/users/{id}): account, profiles, devices, access, payments and the account actions. */
+/** One user (/admin/users/{id}): account, profiles, devices, access, payments, watch history and the account actions. */
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
@@ -11,6 +11,7 @@ import { QueryState } from "@/components/list";
 import { Entitlements } from "@/components/users/Entitlements";
 import { PaymentsTable } from "@/components/users/PaymentsTable";
 import { useUserActions } from "@/components/users/useUserActions";
+import { WatchHistory } from "@/components/users/WatchHistory";
 import { STATUS_TONE } from "@/components/users/messages";
 
 const statusLabel = Object.fromEntries(USER_STATUSES);
@@ -95,6 +96,8 @@ function Profile({ data }) {
             {payments.recent.length ? <PaymentsTable items={payments.recent} /> : <p className="text-sm text-muted">No payments.</p>}
           </Card>
         )}
+
+        {!deleted && <Card title="Watch history"><WatchHistory userId={user.id} /></Card>}
       </div>
       {actions.dialog}
     </>

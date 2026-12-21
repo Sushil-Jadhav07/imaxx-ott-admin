@@ -5,7 +5,7 @@ import { useId, useRef, useState } from "react";
 import { Button, Dialog, Input, Notice, Spinner } from "@/ui";
 import { api, errMsg } from "@/lib/client";
 import { imageFileProblem } from "@/lib/rules";
-import { Pager, QueryState } from "@/components/list";
+import { asList, Pager, QueryState } from "@/components/list";
 
 const SHAPE = { poster: "aspect-[2/3] w-24", banner: "aspect-video w-44", thumbnail: "aspect-video w-40", logo: "aspect-video w-40", photo: "aspect-square w-24" };
 const MESSAGES = {
@@ -51,6 +51,9 @@ export function ImageField({ label, kind, value, onChange, disabled, hint }) {
   const id = useId(); const input = useRef(null);
   const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [noStorage, setNoStorage] = useState(false);
   const [byUrl, setByUrl] = useState(false); const [url, setUrl] = useState(""); const [library, setLibrary] = useState(false); const [broken, setBroken] = useState("");
+  // Recommended shape and size per kind, asked once for every image field. Only a hint: nothing is shown if it fails.
+  const kinds = useQuery({ queryKey: ["image-kinds"], queryFn: async () => asList(await api.images.kinds()), enabled: !disabled, staleTime: Infinity });
+  const spec = kinds.data?.find((k) => k.kind === kind);
 
   const upload = async (file) => {
     setErr("");
@@ -92,6 +95,7 @@ export function ImageField({ label, kind, value, onChange, disabled, hint }) {
         </div>
       )}
       {err && <p role="alert" className="text-xs text-bad">{err}</p>}
+      {!disabled && spec && <p className="text-xs text-dim">Recommended shape {spec.recommendedAspect}{spec.widths?.length ? `, ${Math.max(...spec.widths)} px wide or more` : ""}.</p>}
       {hint && <p className="text-xs text-dim">{hint}</p>}
       {library && <Library kind={kind} open onClose={() => setLibrary(false)} onPick={onChange} />}
     </div>

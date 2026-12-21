@@ -124,6 +124,7 @@ export function createAdminApi(options = {}) {
       export: (q) => download("/users/export", q),
       lookup: (email) => get("/users/lookup", { email }),
       get: (i) => get(`/users/${id(i)}`),
+      watchHistory: (i, q) => get(`/users/${id(i)}/watch-history`, q),
       block: (i, b) => post(`/users/${id(i)}/block`, b),
       unblock: (i) => post(`/users/${id(i)}/unblock`),
       signOut: (i) => post(`/users/${id(i)}/sign-out`),
@@ -146,6 +147,7 @@ export function createAdminApi(options = {}) {
     images: {
       upload: (kind, blob) => post("/uploads/image", file({ kind, file: blob })),
       list: (q) => get("/media/images", q),
+      kinds: () => get("/media/image-kinds"),
     },
     videos: {
       startForTitle: (titleId, purpose, fileName) => post(`/titles/${id(titleId)}/videos`, { purpose, fileName }),
