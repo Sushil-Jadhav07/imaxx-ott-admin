@@ -1,10 +1,11 @@
-/** Real counts only: `total` of GET /admin/titles with limit=1, per type and status. */
+/** The dashboard, then the catalogue counts: `total` of GET /admin/titles with limit=1, per type and status. */
 import { useQueries } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { buttonClass, Skeleton, Table, Td, Th, THead, Tr } from "@/ui";
 import { api, errMsg, useStaff } from "@/lib/client";
 import { TITLE_STATUSES } from "@/contracts";
-import { Card, PageHead } from "@/components/ui";
+import { Card } from "@/components/ui";
+import AnalyticsOverview from "@/components/AnalyticsOverview";
 
 const TYPES = [["movie", "Movies"], ["series", "Series"]];
 const COLUMNS = ["", ...TITLE_STATUSES];
@@ -44,7 +45,7 @@ function Counts() {
 }
 
 export default function Overview() {
-  const { me, can } = useStaff();
+  const { can } = useStaff();
   const links = [
     can("content.view") && ["/content?type=movie", "Movies"],
     can("content.view") && ["/content?type=series", "Series"],
@@ -55,8 +56,8 @@ export default function Overview() {
   ].filter(Boolean);
   return (
     <>
-      <PageHead title="Overview" sub={me ? `Signed in as ${me.name}, ${me.role?.name}.` : undefined} />
-      <div className="grid grid-cols-1 gap-4">
+      <AnalyticsOverview />
+      <div className="mt-4 grid grid-cols-1 gap-4">
         {can("content.view") && <Counts />}
         <Card title="Go to">
           <ul className="flex flex-wrap gap-2">{links.map(([to, label]) => <li key={to}><Link to={to} className={buttonClass("secondary", "md")}>{label}</Link></li>)}</ul>

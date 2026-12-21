@@ -10,6 +10,6 @@ export function Tabs({ value, onChange, items, label }) {
 export const Stat = ({ label, value, sub, icon }) => (
   <div className="flex min-w-0 flex-col items-start gap-3 rounded-2xl border border-line bg-surface p-4 shadow-card sm:flex-row sm:items-center sm:gap-4 sm:p-5">
     {icon && <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl sm:size-12 bg-amber/15 text-amber-ink">{icon}</span>}
-    <div className="min-w-0"><p className="text-sm text-muted">{label}</p><p className="mt-0.5 truncate font-display text-3xl leading-tight tabular-nums">{value}</p>{sub && <p className="mt-0.5 truncate text-xs text-dim">{sub}</p>}</div>
+    <div className="@container w-full min-w-0 sm:w-auto sm:flex-1"><p className="text-sm text-muted">{label}</p><p className="mt-0.5 break-words font-display leading-tight tabular-nums" style={{ fontSize: `min(1.875rem, ${(160 / String(value).length).toFixed(1)}cqw)` }}>{value}</p>{sub && <p className="mt-0.5 text-xs text-dim">{sub}</p>}</div>
   </div>
 );

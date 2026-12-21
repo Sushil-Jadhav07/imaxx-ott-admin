@@ -10,6 +10,8 @@ export function Menu({ trigger, items, align = "right", className }) {
     if (!open) return;
     const away = (e) => { if (!root.current?.contains(e.target)) setOpen(false); };
     document.addEventListener("pointerdown", away);
+    // The button can wrap to either side of the screen: open towards the side with room.
+    if (list.current?.getBoundingClientRect().left < 8) Object.assign(list.current.style, { left: "0", right: "auto" });
     list.current?.querySelector("[role=menuitem]")?.focus();
     return () => document.removeEventListener("pointerdown", away);
   }, [open]);
@@ -22,7 +24,7 @@ export function Menu({ trigger, items, align = "right", className }) {
     const i = els.indexOf(document.activeElement);
     els[e.key === "Home" ? 0 : e.key === "End" ? els.length - 1 : (i + (e.key === "ArrowDown" ? 1 : -1) + els.length) % els.length].focus();
   };
-  const itemCls = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-text/90 transition-colors hover:bg-amber/12 hover:text-text focus-visible:bg-amber/12 focus-visible:outline-none";
+  const itemCls = "flex w-full items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm text-text/90 transition-colors hover:bg-amber/12 hover:text-text focus-visible:bg-amber/12 focus-visible:outline-none";
   return (
     <div ref={root} className={cn("relative", className)} onKeyDown={onKey}>
       <button ref={btn} type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen((v) => !v)}
@@ -33,7 +35,8 @@ export function Menu({ trigger, items, align = "right", className }) {
         <div ref={list} id={id} role="menu" className={cn("absolute top-full z-50 mt-2 min-w-52 rounded-xl border border-line bg-surface-2 p-1.5 shadow-pop animate-[imaxx-pop_.14s_ease-out]", align === "right" ? "right-0" : "left-0")}>
           {items.map((it) => it.href
             ? <a key={it.label} role="menuitem" href={it.href} onClick={() => setOpen(false)} className={itemCls}>{it.icon}{it.label}</a>
-            : <button key={it.label} type="button" role="menuitem" onClick={() => { setOpen(false); it.onSelect?.(); }} className={itemCls}>{it.icon}{it.label}</button>)}
+            : <button key={it.label} type="button" role="menuitem" aria-disabled={it.disabled || undefined} onClick={() => { if (it.disabled) return; setOpen(false); it.onSelect?.(); }}
+                className={cn(itemCls, it.disabled && "cursor-default text-dim hover:bg-transparent hover:text-dim")}>{it.icon}{it.label}{it.hint && <span className="ml-auto pl-4 text-xs text-dim">{it.hint}</span>}</button>)}
         </div>
       )}
     </div>
