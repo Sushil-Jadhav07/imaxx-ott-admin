@@ -55,7 +55,7 @@ export function createRequester({ baseUrl = "", fetcher, tokens = createTokenSto
   const endSession = (code) => { tokens.clear(); onSessionEnd(code); };
 
   /** One HTTP call, no token refresh. */
-  async function send(method, path, body, accessToken) {
+  async function send(method, path, body, accessToken, asFile) {
     const isForm = typeof FormData !== "undefined" && body instanceof FormData;
     const headers = {};
     if (accessToken) headers.authorization = `Bearer ${accessToken}`;
@@ -66,9 +66,14 @@ export function createRequester({ baseUrl = "", fetcher, tokens = createTokenSto
     } catch {
       throw new ApiClientError(0, "NETWORK", "Could not reach the server. Check your internet connection and try again.");
     }
+    // Downloads (CSV, PDF) come back as the file itself; their errors are still the JSON envelope.
+    if (asFile && res.ok && !(res.headers.get("content-type") ?? "").includes("application/json")) return res.blob();
     let json = null;
     try { json = await res.json(); } catch { /* not JSON */ }
-    if (res.ok && json && json.success === true) return json.data;
+    if (res.ok && json && json.success === true) {
+      if (!asFile) return json.data;
+      if (typeof json.data === "string") return new Blob([json.data], { type: "text/csv;charset=utf-8" });
+    }
     const e = json?.error;
     if (e?.code) {
       let message = e.message || `Request failed (${res.status}).`;
@@ -112,13 +117,14 @@ export function createRequester({ baseUrl = "", fetcher, tokens = createTokenSto
   /**
    * request("GET", "/titles") -> the `data` of the envelope.
    * auth: false for the calls made without a token (login, forgot password).
+   * file: true for downloads; the answer is a Blob.
    */
-  async function request(method, path, body, { auth = true } = {}) {
+  async function request(method, path, body, { auth = true, file = false } = {}) {
     if (!auth) return send(method, path, body);
     const access = tokens.get()?.accessToken;
     if (!access) { endSession("UNAUTHORIZED"); throw new ApiClientError(401, "UNAUTHORIZED", "Please sign in to continue."); }
     try {
-      return await send(method, path, body, access);
+      return await send(method, path, body, access, file);
     } catch (e) {
       if (e.code === "TOKEN_EXPIRED") {
         try { await refresh(access); } catch (r) {
@@ -127,7 +133,7 @@ export function createRequester({ baseUrl = "", fetcher, tokens = createTokenSto
           throw r;
         }
         try {
-          return await send(method, path, body, tokens.get()?.accessToken);
+          return await send(method, path, body, tokens.get()?.accessToken, file);
         } catch (again) {
           if (SESSION_END_CODES.has(again.code)) endSession(again.code);
           throw again;

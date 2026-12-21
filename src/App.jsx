@@ -20,6 +20,11 @@ const HomeBuilder = lazy(() => import("@/pages/HomeBuilder"));
 const Plans = lazy(() => import("@/pages/Plans"));
 const Coupons = lazy(() => import("@/pages/Coupons"));
 const Ads = lazy(() => import("@/pages/Ads"));
+const Users = lazy(() => import("@/pages/Users"));
+const UserDetail = lazy(() => import("@/pages/UserDetail"));
+const UserAccess = lazy(() => import("@/pages/UserAccess"));
+const Transactions = lazy(() => import("@/pages/Transactions"));
+const TransactionDetail = lazy(() => import("@/pages/TransactionDetail"));
 
 /** Sets the tab title: "<page> | IMAXX Admin", or plain "IMAXX Admin" when no page title is given. */
 function Page({ title, children }) {
@@ -74,6 +79,11 @@ export function App() {
             <Route path="/plans" element={page("Plans", <Plans />)} />
             <Route path="/coupons" element={page("Coupons", <Coupons />)} />
             <Route path="/ads" element={page("Ads", <Ads />)} />
+            <Route path="/users" element={page("Users", <Users />)} />
+            <Route path="/users/:id" element={page("User", <UserDetail />)} />
+            <Route path="/user-access" element={page("User access", <UserAccess />)} />
+            <Route path="/transactions" element={page("Transactions", <Transactions />)} />
+            <Route path="/transactions/:id" element={page("Payment", <TransactionDetail />)} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

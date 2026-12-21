@@ -61,3 +61,11 @@ export const AD_PLATFORMS = [
   ["android", "Android"], ["ios", "iOS"], ["web", "Web"], ["android_tv", "Android TV"], ["fire_tv", "Fire TV"], ["jio_stb", "Jio set-top box"],
   ["tizen", "Samsung TV (Tizen)"], ["webos", "LG TV (webOS)"], ["vidaa", "VIDAA"], ["tvos", "Apple TV (tvOS)"], ["roku", "Roku"],
 ];
+
+/* ───────────── users, access, transactions (OpenAPI: /admin/users, /admin/transactions) ───────────── */
+export const USER_STATUSES = [["active", "Active"], ["blocked", "Blocked"], ["deletion_requested", "Deletion requested"], ["deleted", "Deleted"]];
+export const USER_SORTS = [["newest", "Newest first"], ["oldest", "Oldest first"], ["last_login", "Last sign-in"]];
+export const DEVICE_PLATFORMS = AD_PLATFORMS;
+export const ENTITLEMENT_KINDS = [["subscription", "Subscription"], ["rental", "Rental"], ["purchase", "Purchase"]];
+export const PAYMENT_STATUSES = [["paid", "Paid"], ["failed", "Failed"], ["refunded", "Refunded"], ["partially_refunded", "Partly refunded"]];
+export const PAYMENT_PURPOSES = [["new", "New"], ["renewal", "Renewal"], ["trial", "Trial"], ["upgrade", "Upgrade"], ["downgrade", "Downgrade"]];

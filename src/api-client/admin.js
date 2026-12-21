@@ -9,6 +9,8 @@ export function createAdminApi(options = {}) {
   const patch = (p, b) => r("PATCH", p, b);
   const put = (p, b) => r("PUT", p, b);
   const del = (p) => r("DELETE", p);
+  /** A file fetched with the admin token, so no address ever carries a token. */
+  const download = (p, q) => r("GET", p + qs(q), undefined, { file: true });
   const id = encodeURIComponent;
   const file = (fields) => { const f = new FormData(); for (const [k, v] of Object.entries(fields)) f.append(k, v); return f; };
   const signedIn = (data) => { tokens.set(data); return data; };
@@ -115,6 +117,30 @@ export function createAdminApi(options = {}) {
     ads: {
       settings: () => get("/ads/settings"),
       save: (platform, b) => put(`/ads/settings/${id(platform)}`, b),
+    },
+
+    users: {
+      list: (q) => get("/users", q),
+      export: (q) => download("/users/export", q),
+      lookup: (email) => get("/users/lookup", { email }),
+      get: (i) => get(`/users/${id(i)}`),
+      block: (i, b) => post(`/users/${id(i)}/block`, b),
+      unblock: (i) => post(`/users/${id(i)}/unblock`),
+      signOut: (i) => post(`/users/${id(i)}/sign-out`),
+      /** deviceRowId is devices[].id from the user detail, not devices[].deviceId. */
+      signOutDevice: (i, deviceRowId) => del(`/users/${id(i)}/devices/${id(deviceRowId)}`),
+      resetPin: (i) => post(`/users/${id(i)}/reset-pin`),
+      remove: (i, reason) => post(`/users/${id(i)}/delete`, { reason }),
+      entitlements: (i) => get(`/users/${id(i)}/entitlements`),
+      grant: (i, b) => post(`/users/${id(i)}/entitlements`, b),
+      revoke: (i, entitlementId, note) => post(`/users/${id(i)}/entitlements/${id(entitlementId)}/revoke`, note ? { note } : {}),
+    },
+    transactions: {
+      list: (q) => get("/transactions", q),
+      export: (q) => download("/transactions/export", q),
+      get: (i) => get(`/transactions/${id(i)}`),
+      invoice: (i) => download(`/transactions/${id(i)}/invoice`),
+      refund: (i, b) => post(`/transactions/${id(i)}/refund`, b),
     },
 
     images: {

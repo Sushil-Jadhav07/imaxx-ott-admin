@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { Button } from "./button";
 import { Textarea } from "./field";
+import { useToast } from "./toast";
 import { cn } from "./cn";
 
 /** Native <dialog>: focus trap, Escape to close and inert background come from the browser. */
@@ -30,24 +31,31 @@ export function Dialog({ open, onClose, title, description, children, footer, cl
   );
 }
 
-/** Confirmation with optional required reason. Shows the server error message inline. */
-export function ConfirmDialog({ open, onClose, title, description, confirmLabel = "Confirm", danger, requireReason, reasonLabel = "Reason", onConfirm }
-
-) {
+/**
+ * Confirmation with a required or optional reason and extra fields (children). Shows the server error message inline,
+ * or as a toast if the dialog was closed while the request was still running, so a failure is never silent.
+ */
+export function ConfirmDialog({ open, onClose, title, description, confirmLabel = "Confirm", danger, requireReason, optionalReason, reasonLabel = "Reason", reasonMaxLength, children, onConfirm }) {
   const [reason, setReason] = useState(""); const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
+  const { toast } = useToast(); const stillOpen = useRef(open);
+  useEffect(() => { stillOpen.current = open; }, [open]);
   useEffect(() => { if (open) { setReason(""); setErr(""); setBusy(false); } }, [open]);
   const go = async () => {
     if (requireReason && reason.trim().length < 3) { setErr("Add a short reason (at least 3 characters)."); return; }
     setBusy(true); setErr("");
-    try { await onConfirm(reason.trim()); onClose(); } catch (e) { setErr(e instanceof Error ? e.message : "Something went wrong."); } finally { setBusy(false); }
+    try { await onConfirm(reason.trim()); onClose(); } catch (e) {
+      const message = e instanceof Error ? e.message : "Something went wrong.";
+      if (stillOpen.current) setErr(message); else toast(message, "bad");
+    } finally { setBusy(false); }
   };
   return (
     <Dialog open={open} onClose={onClose} title={title} description={description}
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant={danger ? "danger" : "primary"} loading={busy} onClick={go}>{confirmLabel}</Button></>}>
-      {requireReason && (
+      {children && <div className="mb-4 grid gap-4">{children}</div>}
+      {(requireReason || optionalReason) && (
         <div className="grid gap-1.5">
           <label htmlFor="dlg-reason" className="text-[13px] font-medium text-muted">{reasonLabel}</label>
-          <Textarea id="dlg-reason" value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
+          <Textarea id="dlg-reason" value={reason} maxLength={reasonMaxLength} onChange={(e) => setReason(e.target.value)} autoFocus={requireReason} />
         </div>
       )}
       {err && <p role="alert" className="mt-3 text-sm text-bad">{err}</p>}
