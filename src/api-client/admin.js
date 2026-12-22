@@ -70,6 +70,8 @@ export function createAdminApi(options = {}) {
       publish: (i, publishAt) => post(`/titles/${id(i)}/publish`, publishAt ? { publishAt } : {}),
       unpublish: (i) => post(`/titles/${id(i)}/unpublish`),
       duplicate: (i) => post(`/titles/${id(i)}/duplicate`),
+      /** Puts the title in the Moderation review queue, with an optional note for the reviewer. */
+      submitReview: (i, note) => post(`/titles/${id(i)}/submit-review`, note ? { note } : {}),
     },
     seasons: {
       list: (titleId) => get(`/titles/${id(titleId)}/seasons`),
@@ -177,6 +179,47 @@ export function createAdminApi(options = {}) {
       list: (q) => get("/notifications", q),
       get: (i) => get(`/notifications/${id(i)}`),
       cancel: (i) => post(`/notifications/${id(i)}/cancel`),
+    },
+
+    /** Moderation: titles for review, flagged reviews and viewer reports. All need moderation.manage. */
+    moderation: {
+      summary: () => get("/moderation/summary"),
+      titles: (q) => get("/moderation/titles", q),
+      /** { action: approve | request_changes, note?, publish?, publishAt? } */
+      decideTitle: (i, b) => post(`/moderation/titles/${id(i)}/decision`, b),
+      reviews: (q) => get("/moderation/reviews", q),
+      review: (i) => get(`/moderation/reviews/${id(i)}`),
+      /** { action: keep | hide | delete, reason? } */
+      decideReview: (i, b) => post(`/moderation/reviews/${id(i)}/decision`, b),
+      reports: (q) => get("/moderation/reports", q),
+      /** { action: resolve | dismiss, note?, applyToSimilar? } */
+      decideReport: (i, b) => post(`/moderation/reports/${id(i)}/decision`, b),
+    },
+    /** Rewards and referrals. Reading needs rewards.view or rewards.manage; changing needs rewards.manage. */
+    rewards: {
+      stats: (q) => get("/rewards/stats", q),
+      rules: () => get("/rewards/rules"),
+      saveRules: (b) => put("/rewards/rules", b),
+      referrals: (q) => get("/rewards/referrals", q),
+      /** { action: approve | reject, note? } */
+      decideReferral: (i, b) => post(`/rewards/referrals/${id(i)}/decision`, b),
+      coins: (userId, q) => get(`/users/${id(userId)}/coins`, q),
+      /** { amount: integer (negative removes), note } */
+      adjustCoins: (userId, b) => post(`/users/${id(userId)}/coins`, b),
+    },
+    /** Creators and studios. Reading needs creators.view or creators.manage; changing needs creators.manage. */
+    creators: {
+      list: (q) => get("/creators", q),
+      create: (b) => post("/creators", b),
+      get: (i) => get(`/creators/${id(i)}`),
+      update: (i, b) => patch(`/creators/${id(i)}`, b),
+      performance: (i, q) => get(`/creators/${id(i)}/performance`, q),
+      /** Replaces the staff accounts linked to this creator. Needs staff.manage as well. */
+      setStaff: (i, adminIds) => put(`/creators/${id(i)}/staff`, { adminIds }),
+      /** { action: approve | suspend | reactivate, reason?, unpublishTitles? } */
+      setStatus: (i, b) => post(`/creators/${id(i)}/status`, b),
+      /** { add?: titleIds, remove?: titleIds } */
+      setTitles: (i, b) => post(`/creators/${id(i)}/titles`, b),
     },
 
     images: {

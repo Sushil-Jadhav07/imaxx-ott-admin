@@ -1,11 +1,12 @@
 /** Values taken from docs/api/*.md. The dashboard must not invent others. */
 
-/* ───────────── permissions (ADMIN_API.md and DASHBOARD_MODULES_API.md) ───────────── */
+/* ───────────── permissions (ADMIN_API.md, DASHBOARD_MODULES_API.md and ADMIN_DASHBOARD_API.md) ───────────── */
 export const PERMISSIONS = [
   "dashboard.view", "analytics.view", "analytics.export",
-  "content.view", "content.edit", "content.publish", "content.delete", "categories.manage", "languages.manage", "home.manage", "moderation.manage",
+  "content.view", "content.edit", "content.publish", "content.delete", "categories.manage", "languages.manage", "home.manage", "moderation.manage", "creators.view", "creators.manage",
   "users.view", "users.manage",
   "plans.manage", "pricing.manage", "coupons.manage", "transactions.view", "refunds.manage", "ads.manage",
+  "rewards.view", "rewards.manage",
   "support.view", "support.manage", "faqs.manage", "notifications.send",
   "staff.view", "staff.manage", "roles.manage", "settings.view", "settings.manage", "audit.view",
 ];
@@ -77,3 +78,12 @@ export const TICKET_CATEGORIES = [["playback", "Playback"], ["payment", "Payment
 export const TICKET_SORTS = [["priority", "Priority first"], ["newest", "Newest first"], ["oldest", "Oldest first"]];
 export const NOTIFICATION_CATEGORIES = [["general", "General"], ["new_release", "New release"], ["offer", "Offer"]];
 export const NOTIFICATION_STATUSES = [["scheduled", "Scheduled"], ["sending", "Sending"], ["sent", "Sent"], ["failed", "Failed"], ["cancelled", "Cancelled"]];
+
+/* ───────────── moderation, rewards, creators (ADMIN_DASHBOARD_API.md) ───────────── */
+export const REVIEW_QUEUE = [["submitted", "Waiting for review"], ["changes_requested", "Changes requested"], ["approved", "Approved"]];
+export const REVIEW_STATUSES = [["flagged", "Flagged"], ["hidden", "Hidden"], ["published", "Published"], ["all", "All"]];
+export const REPORT_STATUSES = [["open", "Open"], ["resolved", "Resolved"], ["dismissed", "Dismissed"], ["all", "All"]];
+export const REFERRAL_STATUSES = [["invited", "Invited"], ["verified", "Verified"], ["held", "Held for review"], ["rewarded", "Rewarded"], ["rejected", "Rejected"]];
+export const QUALIFY_ON = [["signup", "Right after the new user adds the code"], ["first_payment", "After the new user's first payment"]];
+export const CREATOR_STATUSES = [["pending", "Pending"], ["active", "Active"], ["suspended", "Suspended"]];
+export const CREATOR_TYPES = [["individual", "Individual"], ["studio", "Studio"]];

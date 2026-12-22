@@ -12,6 +12,7 @@ import { Entitlements } from "@/components/users/Entitlements";
 import { PaymentsTable } from "@/components/users/PaymentsTable";
 import { useUserActions } from "@/components/users/useUserActions";
 import { WatchHistory } from "@/components/users/WatchHistory";
+import UserCoins from "@/components/rewards/UserCoins";
 import { STATUS_TONE } from "@/components/users/messages";
 
 const statusLabel = Object.fromEntries(USER_STATUSES);
@@ -96,6 +97,8 @@ function Profile({ data }) {
             {payments.recent.length ? <PaymentsTable items={payments.recent} /> : <p className="text-sm text-muted">No payments.</p>}
           </Card>
         )}
+
+        {!deleted && can(["rewards.view", "rewards.manage"]) && <UserCoins userId={user.id} />}
 
         {!deleted && <Card title="Watch history"><WatchHistory userId={user.id} /></Card>}
       </div>

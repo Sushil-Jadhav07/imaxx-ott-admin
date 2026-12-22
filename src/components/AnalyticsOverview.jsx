@@ -1,6 +1,7 @@
 /**
  * The dashboard part of the Overview: one call, GET /admin/analytics/overview, for the chosen range.
- * Referrals have no data in the backend yet, so those cards keep their place and say so.
+ * Referrals come from the same response: real counts (zeros included) when the API sends them, and the API's own
+ * "unavailable" message in their place when it does not.
  */
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { Coins, Download, Loader2, PlayCircle, Share2, Users } from "lucide-react";
@@ -15,8 +16,8 @@ import { Donut, Funnel, LineChart } from "@/components/charts";
 import { Card, PageHead, Stat } from "@/components/ui";
 
 const RANGES = [{ value: "7", label: "7D", aria: "Last 7 days" }, { value: "30", label: "30D", aria: "Last 30 days" }, { value: "90", label: "90D", aria: "Last 90 days" }];
-const REPORTS = [["revenue", "Revenue"], ["titles", "Titles"], ["subscriptions", "Subscriptions"], ["users", "Users"]];
-const REFERRALS_SOON = "Available once analytics is connected";
+const REPORTS = [["revenue", "Revenue"], ["titles", "Titles"], ["subscriptions", "Subscriptions"], ["users", "Users"], ["referrals", "Referrals"]];
+const REFERRALS_UNAVAILABLE = "Referral figures are not available yet";
 const NO_ACCESS = "Your role does not include analytics";
 const NONE = "—";
 const MESSAGES = { REPORT_NOT_AVAILABLE: "That report is not available yet.", INVALID_RANGE: "Choose a range of up to a year, with From on or before To." };
@@ -25,6 +26,7 @@ const DEFINITIONS = {
   cancelled: "Cancelled: users whose subscription ended in this range and who have no plan now.",
 };
 
+const whole = (n) => Number(n ?? 0).toLocaleString("en-IN");
 const compact = (n) => (n >= 1000 ? `${Math.round(n / 100) / 10}k` : String(Math.round(n * 100) / 100));
 const count = (n, one, many = `${one}s`) => `${Number(n).toLocaleString("en-IN")} ${Number(n) === 1 ? one : many}`;
 
@@ -61,10 +63,14 @@ export default function AnalyticsOverview() {
     onSuccess: (blob, v) => saveFile(blob, `${v.report}-${a?.range?.from ?? from}-to-${a?.range?.to ?? to}.csv`),
     onError: (e) => toast(errMsg(e, MESSAGES), "bad"),
   });
-  const exports = [
-    ...REPORTS.map(([report, label]) => ({ label, disabled: !canExport || !!problem || exportReport.isPending, hint: canExport ? undefined : "No access", onSelect: () => exportReport.mutate({ report }) })),
-    { label: "Referrals", disabled: true, hint: "Not available yet" },
-  ];
+  // The referral block is an object when the API has figures (zeros included), and null with an "unavailable" note when it has none.
+  const refs = a?.referrals && typeof a.referrals === "object" ? a.referrals : null;
+  const refsNote = a?.unavailable?.referrals || REFERRALS_UNAVAILABLE;
+  const refsOff = !!a && !refs;
+  const exports = REPORTS.map(([report, label]) => {
+    const off = report === "referrals" && refsOff;
+    return { label, disabled: !canExport || !!problem || exportReport.isPending || off, hint: !canExport ? "No access" : off ? "Not available yet" : undefined, onSelect: () => exportReport.mutate({ report }) };
+  });
 
   const view = a && watchView(a.watch, a.range);
   const since = view?.since && fmtDate(`${view.since}T00:00:00+05:30`);
@@ -80,16 +86,17 @@ export default function AnalyticsOverview() {
   const failed = !blocked && !a && q.isError;
 
   const kpi = (icon, label, value, sub, hint) => <Stat icon={icon} label={label} value={value} sub={sub} hint={hint} />;
-  const revenueIcon = <Coins className="size-6" />, subscriberIcon = <Users className="size-6" />, watchIcon = <PlayCircle className="size-6" />;
+  const referralIcon = <Share2 className="size-6" />, revenueIcon = <Coins className="size-6" />, subscriberIcon = <Users className="size-6" />, watchIcon = <PlayCircle className="size-6" />;
   const skeleton = <Skeleton className="h-full min-h-24" />;
   const kpis = () => {
-    if (blocked) return [kpi(revenueIcon, "Revenue", NONE, blocked), kpi(subscriberIcon, "Active subscribers", NONE, blocked), kpi(watchIcon, "Watch hours", NONE, blocked)];
-    if (loading) return [skeleton, skeleton, skeleton];
+    if (blocked) return [kpi(revenueIcon, "Revenue", NONE, blocked), kpi(subscriberIcon, "Active subscribers", NONE, blocked), kpi(watchIcon, "Watch hours", NONE, blocked), kpi(referralIcon, "Referrals", NONE, blocked)];
+    if (loading) return [skeleton, skeleton, skeleton, skeleton];
     const r = a.revenue ?? {}, s = a.subscribers ?? {};
     return [
       updating ? skeleton : kpi(revenueIcon, "Revenue", rupees(r.net), `${count(r.payments ?? 0, "payment")}, ${rupees(r.refunds ?? 0)} refunded`, `${rupees(r.gross)} paid minus ${rupees(r.refunds)} refunded, GST included.`),
       kpi(subscriberIcon, "Active subscribers", Number(s.active).toLocaleString("en-IN"), updating ? "Updating…" : `${s.new ?? 0} new, ${s.cancelled ?? 0} cancelled`, `Active is the number of plans in force right now. ${DEFINITIONS.new} ${DEFINITIONS.cancelled}`),
       updating ? skeleton : view.measured ? kpi(watchIcon, "Watch hours", hours(a.watch.hours), view.partial ? `Recorded from ${since}` : undefined) : kpi(watchIcon, "Watch hours", NONE, noWatch),
+      updating ? skeleton : refs ? kpi(referralIcon, "Referrals", whole(refs.invited), `${whole(refs.verified)} verified, ${whole(refs.rewarded)} rewarded`, "Referrals started in this range: invited, then verified once the new user qualifies, then rewarded when the coins are paid.") : kpi(referralIcon, "Referrals", NONE, "Not available yet", refsNote),
     ];
   };
 
@@ -158,6 +165,19 @@ export default function AnalyticsOverview() {
     );
   };
 
+  const funnelCard = () => {
+    const dashes = (why) => <><Funnel steps={["Invited", "Verified", "Rewarded"].map((label) => ({ label, value: NONE }))} /><p className="mt-3 text-sm text-muted">{why}</p></>;
+    if (blocked) return dashes(blocked);
+    if (loading || updating) return <Skeleton className="h-48" />;
+    if (!refs) return dashes(refsNote);
+    return (
+      <>
+        <Funnel steps={[["Invited", refs.invited], ["Verified", refs.verified], ["Rewarded", refs.rewarded]].map(([label, value]) => ({ label, value: whole(value) }))} />
+        <p className="mt-3 text-sm text-muted">{whole(refs.held)} held for review · {whole(refs.rejected)} rejected</p>
+      </>
+    );
+  };
+
   return (
     <>
       <PageHead title="Overview" sub="Performance and engagement across your OTT platform."
@@ -173,7 +193,6 @@ export default function AnalyticsOverview() {
         <>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" data-testid="kpis">
             {kpis().map((el, i) => <Fragment key={i}>{el}</Fragment>)}
-            <Stat icon={<Share2 className="size-6" />} label="Referrals" value={NONE} sub={REFERRALS_SOON} hint={a?.unavailable?.referrals} />
           </div>
           <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
             <Card title="Revenue per day">{revenueCard()}</Card>
@@ -183,10 +202,7 @@ export default function AnalyticsOverview() {
             <Card title="Top titles by watch hours">{titlesCard()}</Card>
             <div className="grid min-w-0 content-start gap-4">
               <Card title="Subscribers by plan">{planCard()}</Card>
-              <Card title="Referral funnel">
-                <Funnel steps={["Invited", "Verified", "Rewarded"].map((label) => ({ label, value: NONE }))} />
-                <p className="mt-3 text-sm text-muted">{REFERRALS_SOON}</p>
-              </Card>
+              <Card title="Referral funnel">{funnelCard()}</Card>
             </div>
           </div>
         </>

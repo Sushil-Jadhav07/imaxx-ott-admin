@@ -30,6 +30,10 @@ const SupportTickets = lazy(() => import("@/pages/SupportTickets"));
 const TicketDetail = lazy(() => import("@/pages/TicketDetail"));
 const Faqs = lazy(() => import("@/pages/Faqs"));
 const Notifications = lazy(() => import("@/pages/Notifications"));
+const Moderation = lazy(() => import("@/pages/Moderation"));
+const Rewards = lazy(() => import("@/pages/Rewards"));
+const Creators = lazy(() => import("@/pages/Creators"));
+const CreatorDetail = lazy(() => import("@/pages/CreatorDetail"));
 const Transactions = lazy(() => import("@/pages/Transactions"));
 const TransactionDetail = lazy(() => import("@/pages/TransactionDetail"));
 
@@ -98,6 +102,10 @@ export function App() {
             <Route path="/user-access" element={page("User access", <UserAccess />)} />
             <Route path="/transactions" element={page("Transactions", <Transactions />)} />
             <Route path="/transactions/:id" element={page("Payment", <TransactionDetail />)} />
+            <Route path="/moderation" element={page("Moderation", <Moderation />)} />
+            <Route path="/rewards" element={page("Rewards & referrals", <Rewards />)} />
+            <Route path="/creators" element={page("Creators", <Creators />)} />
+            <Route path="/creators/:id" element={page("Creator", <CreatorDetail />)} />
             <Route path="/settings" element={page("Settings", <Settings />)} />
             <Route path="/support" element={<SupportHome />} />
             <Route path="/support/tickets" element={page("Support tickets", <SupportTickets />)} />
