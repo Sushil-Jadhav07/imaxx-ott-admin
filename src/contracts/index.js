@@ -1,13 +1,13 @@
 /** Values taken from docs/api/*.md. The dashboard must not invent others. */
 
-/* ───────────── permissions (ADMIN_API.md, 28 keys) ───────────── */
+/* ───────────── permissions (ADMIN_API.md and DASHBOARD_MODULES_API.md) ───────────── */
 export const PERMISSIONS = [
   "dashboard.view", "analytics.view", "analytics.export",
   "content.view", "content.edit", "content.publish", "content.delete", "categories.manage", "languages.manage", "home.manage", "moderation.manage",
   "users.view", "users.manage",
   "plans.manage", "pricing.manage", "coupons.manage", "transactions.view", "refunds.manage", "ads.manage",
   "support.view", "support.manage", "faqs.manage", "notifications.send",
-  "staff.view", "staff.manage", "roles.manage", "settings.manage", "audit.view",
+  "staff.view", "staff.manage", "roles.manage", "settings.view", "settings.manage", "audit.view",
 ];
 
 /** p may be a single permission or a list (any one of them is enough). */
@@ -69,3 +69,11 @@ export const DEVICE_PLATFORMS = AD_PLATFORMS;
 export const ENTITLEMENT_KINDS = [["subscription", "Subscription"], ["rental", "Rental"], ["purchase", "Purchase"]];
 export const PAYMENT_STATUSES = [["paid", "Paid"], ["failed", "Failed"], ["refunded", "Refunded"], ["partially_refunded", "Partly refunded"]];
 export const PAYMENT_PURPOSES = [["new", "New"], ["renewal", "Renewal"], ["trial", "Trial"], ["upgrade", "Upgrade"], ["downgrade", "Downgrade"]];
+
+/* ───────────── dashboard, settings, support, notifications (DASHBOARD_MODULES_API.md) ───────────── */
+export const TICKET_STATUSES = [["open", "Open"], ["in_progress", "In progress"], ["waiting_on_user", "Waiting on user"], ["resolved", "Resolved"], ["closed", "Closed"]];
+export const TICKET_PRIORITIES = [["low", "Low"], ["normal", "Normal"], ["high", "High"], ["urgent", "Urgent"]];
+export const TICKET_CATEGORIES = [["playback", "Playback"], ["payment", "Payment"], ["account", "Account"], ["content", "Content"], ["device", "Device"], ["other", "Other"]];
+export const TICKET_SORTS = [["priority", "Priority first"], ["newest", "Newest first"], ["oldest", "Oldest first"]];
+export const NOTIFICATION_CATEGORIES = [["general", "General"], ["new_release", "New release"], ["offer", "Offer"]];
+export const NOTIFICATION_STATUSES = [["scheduled", "Scheduled"], ["sending", "Sending"], ["sent", "Sent"], ["failed", "Failed"], ["cancelled", "Cancelled"]];

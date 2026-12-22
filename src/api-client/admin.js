@@ -144,6 +144,41 @@ export function createAdminApi(options = {}) {
       refund: (i, b) => post(`/transactions/${id(i)}/refund`, b),
     },
 
+    /** Overview data for a range: { days } (7, 30, 90) or { from, to } (YYYY-MM-DD, at most a year). report: revenue | titles | subscriptions | users. */
+    analytics: {
+      overview: (q) => get("/analytics/overview", q),
+      export: (report, q) => download(`/analytics/export/${id(report)}`, q),
+    },
+    /** key: maintenance | appVersions | support | legal. A PUT changes only the fields it sends. */
+    settings: {
+      list: () => get("/settings"),
+      save: (key, b) => put(`/settings/${id(key)}`, b),
+      integrations: () => get("/settings/integrations"),
+    },
+    support: {
+      summary: () => get("/support/summary"),
+      tickets: (q) => get("/support/tickets", q),
+      ticket: (i) => get(`/support/tickets/${id(i)}`),
+      /** { message, internal?, status? }: a reply reaches the viewer, an internal note stays with staff. */
+      reply: (i, b) => post(`/support/tickets/${id(i)}/messages`, b),
+      update: (i, b) => patch(`/support/tickets/${id(i)}`, b),
+    },
+    faqs: {
+      list: () => get("/faqs"),
+      create: (b) => post("/faqs", b),
+      update: (i, b) => patch(`/faqs/${id(i)}`, b),
+      remove: (i) => del(`/faqs/${id(i)}`),
+      /** Every FAQ id, in the new order. */
+      reorder: (ids) => put("/faqs/order", { ids }),
+    },
+    notifications: {
+      preview: (b) => post("/notifications/audience-preview", b),
+      send: (b) => post("/notifications", b),
+      list: (q) => get("/notifications", q),
+      get: (i) => get(`/notifications/${id(i)}`),
+      cancel: (i) => post(`/notifications/${id(i)}/cancel`),
+    },
+
     images: {
       upload: (kind, blob) => post("/uploads/image", file({ kind, file: blob })),
       list: (q) => get("/media/images", q),

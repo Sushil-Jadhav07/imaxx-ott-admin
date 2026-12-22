@@ -7,9 +7,9 @@ export const Card = ({ title, children, className = "", actions }) => (
 export function Tabs({ value, onChange, items, label }) {
   return <div role="tablist" aria-label={label} className="mb-5 flex flex-wrap gap-2">{items.map(([k, l]) => <button key={k} role="tab" aria-selected={value === k} onClick={() => onChange(k)} className={`h-9 rounded-full border px-4 text-sm font-medium ${value === k ? "border-amber bg-amber/15 text-amber-ink" : "border-line text-muted hover:text-text"}`}>{l}</button>)}</div>;
 }
-export const Stat = ({ label, value, sub, icon }) => (
+export const Stat = ({ label, value, sub, icon, hint }) => (
   <div className="flex min-w-0 flex-col items-start gap-3 rounded-2xl border border-line bg-surface p-4 shadow-card sm:flex-row sm:items-center sm:gap-4 sm:p-5">
     {icon && <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl sm:size-12 bg-amber/15 text-amber-ink">{icon}</span>}
-    <div className="@container w-full min-w-0 sm:w-auto sm:flex-1"><p className="text-sm text-muted">{label}</p><p className="mt-0.5 break-words font-display leading-tight tabular-nums" style={{ fontSize: `min(1.875rem, ${(160 / String(value).length).toFixed(1)}cqw)` }}>{value}</p>{sub && <p className="mt-0.5 text-xs text-dim">{sub}</p>}</div>
+    <div className="@container w-full min-w-0 sm:w-auto sm:flex-1"><p className="text-sm text-muted">{label}</p><p className="mt-0.5 break-words font-display leading-tight tabular-nums" style={{ fontSize: `min(1.875rem, ${(160 / String(value).length).toFixed(1)}cqw)` }}>{value}</p>{sub && <p className={hint ? "mt-0.5 cursor-help text-xs text-dim underline decoration-dotted underline-offset-2" : "mt-0.5 text-xs text-dim"} title={hint}>{sub}</p>}{hint && <span className="sr-only">{hint}</span>}</div>
   </div>
 );

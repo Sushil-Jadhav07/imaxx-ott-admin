@@ -1,9 +1,11 @@
 import { lazy, Suspense, useEffect } from "react";
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { Providers } from "@/components/Providers";
 import { Shell, firstAllowed } from "@/components/Shell";
 import { ErrorState, Notice, Skeleton, buttonClass } from "@/ui";
 import { API_BASE_URL, useStaff } from "@/lib/client";
+import { can } from "@/contracts";
+import { SUPPORT_TABS } from "@/components/support/SupportTabs";
 
 const Login = lazy(() => import("@/pages/Login"));
 const Overview = lazy(() => import("@/pages/Overview"));
@@ -23,6 +25,11 @@ const Ads = lazy(() => import("@/pages/Ads"));
 const Users = lazy(() => import("@/pages/Users"));
 const UserDetail = lazy(() => import("@/pages/UserDetail"));
 const UserAccess = lazy(() => import("@/pages/UserAccess"));
+const Settings = lazy(() => import("@/pages/Settings"));
+const SupportTickets = lazy(() => import("@/pages/SupportTickets"));
+const TicketDetail = lazy(() => import("@/pages/TicketDetail"));
+const Faqs = lazy(() => import("@/pages/Faqs"));
+const Notifications = lazy(() => import("@/pages/Notifications"));
 const Transactions = lazy(() => import("@/pages/Transactions"));
 const TransactionDetail = lazy(() => import("@/pages/TransactionDetail"));
 
@@ -43,6 +50,13 @@ function NotFound() {
       </div>
     </Page>
   );
+}
+
+/** /support has no page of its own: it opens the first tab this admin may use. */
+function SupportHome() {
+  const { me } = useStaff();
+  const tab = SUPPORT_TABS.find((t) => can(me, t.perm));
+  return tab ? <Navigate to={tab.href} replace /> : <NotFound />;
 }
 
 function NotConfigured() {
@@ -84,6 +98,12 @@ export function App() {
             <Route path="/user-access" element={page("User access", <UserAccess />)} />
             <Route path="/transactions" element={page("Transactions", <Transactions />)} />
             <Route path="/transactions/:id" element={page("Payment", <TransactionDetail />)} />
+            <Route path="/settings" element={page("Settings", <Settings />)} />
+            <Route path="/support" element={<SupportHome />} />
+            <Route path="/support/tickets" element={page("Support tickets", <SupportTickets />)} />
+            <Route path="/support/tickets/:id" element={page("Support ticket", <TicketDetail />)} />
+            <Route path="/support/faqs" element={page("FAQs", <Faqs />)} />
+            <Route path="/support/notifications" element={page("Notifications", <Notifications />)} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

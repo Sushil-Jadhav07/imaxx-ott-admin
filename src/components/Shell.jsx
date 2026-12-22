@@ -1,6 +1,6 @@
 import { cancelAllUploads } from "@/lib/uploads";
 import { useQueryClient } from "@tanstack/react-query";
-import { Clapperboard, CreditCard, Film, HardDrive, History, Languages, LayoutDashboard, LayoutTemplate, LogOut, Megaphone, Menu, KeyRound, Receipt, ShieldCheck, ContactRound, Tags, Shapes, TicketPercent, UserRound, Users, UserSquare2, X } from "lucide-react";
+import { Bell, CircleHelp, Clapperboard, CreditCard, Film, HardDrive, History, Languages, LayoutDashboard, LayoutTemplate, LogOut, Megaphone, Menu, KeyRound, LifeBuoy, Receipt, Settings, ShieldCheck, ContactRound, Tags, Shapes, TicketPercent, UserRound, Users, UserSquare2, X } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { Button, ErrorState, Skeleton, ThemeToggle } from "@/ui";
@@ -10,7 +10,7 @@ import { can } from "@/contracts";
 
 /** Only modules that exist in the API are listed. perm: any one of the listed permissions opens the page. */
 const NAV = [
-  { href: "/", label: "Overview", icon: LayoutDashboard, perm: ["dashboard.view", "content.view"], group: "Insights" },
+  { href: "/", label: "Overview", icon: LayoutDashboard, perm: ["dashboard.view", "analytics.view", "content.view"], group: "Insights" },
   { href: "/content?type=movie", label: "Movies", icon: Film, perm: "content.view", group: "Catalogue" },
   { href: "/content?type=series", label: "Series", icon: Clapperboard, perm: "content.view", group: "Catalogue" },
   { href: "/media", label: "Media library", icon: HardDrive, perm: "content.view", group: "Catalogue" },
@@ -25,9 +25,13 @@ const NAV = [
   { href: "/plans", label: "Plans", icon: CreditCard, perm: "plans.manage", group: "Money" },
   { href: "/coupons", label: "Coupons", icon: TicketPercent, perm: "coupons.manage", group: "Money" },
   { href: "/ads", label: "Ads", icon: Megaphone, perm: "ads.manage", group: "Money" },
+  { href: "/support/tickets", label: "Support tickets", icon: LifeBuoy, perm: "support.view", group: "Support" },
+  { href: "/support/faqs", label: "FAQs", icon: CircleHelp, perm: ["support.view", "faqs.manage"], group: "Support" },
+  { href: "/support/notifications", label: "Notifications", icon: Bell, perm: "notifications.send", group: "Support" },
   { href: "/staff", label: "Staff", icon: Users, perm: "staff.view", group: "Administration" },
   { href: "/roles", label: "Roles", icon: ShieldCheck, perm: "staff.view", group: "Administration" },
   { href: "/audit", label: "Audit log", icon: History, perm: "audit.view", group: "Administration" },
+  { href: "/settings", label: "Settings", icon: Settings, perm: ["settings.view", "settings.manage"], group: "System" },
   { href: "/account", label: "My account", icon: UserRound, perm: null, group: "You" },
 ];
 /** The first page this admin may open (used after sign-in and for denied pages). */
