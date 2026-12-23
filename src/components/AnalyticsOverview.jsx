@@ -63,9 +63,11 @@ export default function AnalyticsOverview() {
     onSuccess: (blob, v) => saveFile(blob, `${v.report}-${a?.range?.from ?? from}-to-${a?.range?.to ?? to}.csv`),
     onError: (e) => toast(errMsg(e, MESSAGES), "bad"),
   });
-  // The referral block is an object when the API has figures (zeros included), and null with an "unavailable" note when it has none.
-  const refs = a?.referrals && typeof a.referrals === "object" ? a.referrals : null;
-  const refsNote = a?.unavailable?.referrals || REFERRALS_UNAVAILABLE;
+  // Real figures (zeros included) are shown as they are. If the API lists referrals under "unavailable" (metrics with no data source yet),
+  // its reason is shown instead, even when a referrals block came with it: those figures would not be real. The block may also be missing.
+  const refsReason = typeof a?.unavailable?.referrals === "string" && a.unavailable.referrals.trim() ? a.unavailable.referrals : "";
+  const refs = !refsReason && a?.referrals && typeof a.referrals === "object" ? a.referrals : null;
+  const refsNote = refsReason || REFERRALS_UNAVAILABLE;
   const refsOff = !!a && !refs;
   const exports = REPORTS.map(([report, label]) => {
     const off = report === "referrals" && refsOff;
