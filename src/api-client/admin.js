@@ -156,6 +156,24 @@ export function createAdminApi(options = {}) {
       list: () => get("/settings"),
       save: (key, b) => put(`/settings/${id(key)}`, b),
       integrations: () => get("/settings/integrations"),
+      /** Asks Firebase whether our credentials work. Sends no notification. Needs settings.manage. */
+      checkPush: () => post("/settings/integrations/push/check"),
+    },
+    /** Terms, privacy, refund policy and about (Markdown). Reading needs settings.view or settings.manage, writing settings.manage. */
+    pages: {
+      list: () => get("/pages"),
+      get: (slug) => get(`/pages/${id(slug)}`),
+      /** { title?, body?, isPublished? }. A new slug needs title and body. */
+      save: (slug, b) => put(`/pages/${id(slug)}`, b),
+      remove: (slug) => del(`/pages/${id(slug)}`),
+    },
+    /** Rent / buy pricing of titles. Needs pricing.manage. */
+    pricing: {
+      titles: (q) => get("/pricing/titles", q),
+      /** { accessTypes?, rentPrice?, rentWindowHours?, buyPrice? } */
+      update: (i, b) => patch(`/pricing/titles/${id(i)}`, b),
+      /** items: up to 100 of { titleId, accessTypes?, rentPrice?, rentWindowHours?, buyPrice? }. Each is applied on its own. */
+      bulk: (items) => put("/pricing/titles", { items }),
     },
     support: {
       summary: () => get("/support/summary"),

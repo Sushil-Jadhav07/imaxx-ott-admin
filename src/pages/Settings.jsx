@@ -1,13 +1,14 @@
 /** App settings and the status of the services behind the apps (/admin/settings). Reading needs settings.view or settings.manage, changing needs settings.manage. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil } from "lucide-react";
+import { HeartPulse, Pencil } from "lucide-react";
 import { useState } from "react";
 import { Badge, Button, ConfirmDialog, Dialog, Field, Input, Notice, Skeleton, Switch, Table, Td, Textarea, Th, THead, Tr, useToast } from "@/ui";
 import { api, errMsg, fmtDateTime, useStaff } from "@/lib/client";
 import { AD_PLATFORMS } from "@/contracts";
 import { contactChanges, contactErrors, contactForm, LEGAL_LINKS, legalChanges, legalErrors, legalForm, maintenanceChanges, maintenanceErrors, maintenanceForm, settingOf, turnsOn, versionBody, versionErrors, versionForm } from "@/lib/settingsForm";
-import { Card, PageHead } from "@/components/ui";
-import { asList, QueryState } from "@/components/list";
+import { Card, PageHead, Tabs } from "@/components/ui";
+import { asList, QueryState, useFilters } from "@/components/list";
+import { PagesPanel } from "@/components/pages/PagesPanel";
 import { useFormErrors } from "@/components/useFormErrors";
 
 const KEY = ["settings"];
@@ -149,10 +150,40 @@ const STATUS = { connected: ["ok", "Connected"], not_configured: ["warn", "Pendi
 const words = (k) => k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
 const shown = (k, v) => (v === null || v === undefined ? "—" : typeof v === "boolean" ? (v ? "Yes" : "No") : /At$/.test(k) && typeof v === "string" ? fmtDateTime(v) || v : String(v));
 
-function Integrations() {
+/** Asks the server whether Firebase accepts its credentials. Runs only when an admin clicks; it sends no notification. */
+function FirebaseCheck({ manage }) {
+  const check = useMutation({ mutationFn: () => api.settings.checkPush() });
+  const r = check.data;
+  const tone = !r ? "neutral" : !r.configured ? "warn" : r.reachable ? "ok" : "bad";
+  const headline = !r ? "" : !r.configured ? "Not set up on the server" : r.reachable ? "Reachable" : "Not reachable";
+  return (
+    <Card title="Push notifications (Firebase)" className="mb-4">
+      <p className="mb-3 text-sm text-muted">Checks that the server can reach Firebase with its credentials. It does not send any notification to anyone.</p>
+      {manage ? <Button variant="secondary" loading={check.isPending} onClick={() => check.mutate()}><HeartPulse className="size-4" aria-hidden />{r ? "Check again" : "Check Firebase connection"}</Button>
+        : <p className="text-xs text-dim">Checking the connection needs the settings.manage permission.</p>}
+      {check.isError && <p role="alert" className="mt-3 text-sm text-bad">{errMsg(check.error, MESSAGES)}</p>}
+      {r && (
+        <div role="status" aria-label="Firebase check result" className="mt-4 grid gap-2 rounded-lg border border-line-soft p-3 text-sm">
+          <div className="flex flex-wrap items-center gap-2"><Badge tone={tone}>{headline}</Badge>{r.message && <span className="min-w-0 break-words text-muted">{r.message}</span>}</div>
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-xs">
+            <dt className="text-dim">Configured</dt><dd>{r.configured ? "Yes" : "No"}</dd>
+            <dt className="text-dim">Project</dt><dd className="break-words">{r.projectId || "—"}</dd>
+            <dt className="text-dim">Reachable</dt><dd>{r.reachable ? "Yes" : "No"}</dd>
+            <dt className="text-dim">Firebase answered with</dt><dd>{r.status ?? "—"}</dd>
+          </dl>
+          {r.configured && !r.reachable && (r.status === 401 || r.status === 403) && <p className="text-xs text-warn">Firebase refused the server. The Firebase Cloud Messaging API Admin role is missing for its account.</p>}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function Integrations({ manage }) {
   const q = useQuery({ queryKey: [...KEY, "integrations"], queryFn: async () => asList(await api.settings.integrations()) });
   const items = q.data ?? [];
   return (
+    <>
+    <FirebaseCheck manage={manage} />
     <QueryState query={q} isEmpty={!items.length} empty={{ title: "No integrations listed", text: "The server returned none." }}>
       <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-2">
         {items.map((i) => {
@@ -168,36 +199,55 @@ function Integrations() {
         })}
       </ul>
     </QueryState>
+    </>
   );
 }
+
+const TABS = [["settings", "App settings"], ["pages", "Pages"], ["integrations", "Integrations"]];
 
 export default function Settings() {
   const { can } = useStaff();
   const manage = can("settings.manage");
-  const q = useQuery({ queryKey: KEY, queryFn: async () => asList(await api.settings.list()) });
+  const f = useFilters(); const tab = TABS.some(([k]) => k === f.get("tab")) ? f.get("tab") : "settings";
+  const q = useQuery({ queryKey: KEY, queryFn: async () => asList(await api.settings.list()), enabled: tab === "settings" });
   const at = (key) => settingOf(q.data, key);
   return (
     <>
-      <PageHead title="Settings" sub="What the apps read when they start, and the state of the services behind them. The apps pick up changes within 15 seconds." />
-      {!manage && <Notice tone="info" className="mb-4">You can view these settings but not change them. Changing them needs the settings.manage permission.</Notice>}
-      <h2 className="mb-3 text-lg font-semibold">App settings</h2>
-      {q.isPending ? <div aria-busy="true" aria-label="Loading" className="grid gap-4 lg:grid-cols-2"><Skeleton className="h-72" /><Skeleton className="h-72" /></div> : (
-        <QueryState query={q}>
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
-            <Maintenance key={`m-${at("maintenance")?.updatedAt}`} setting={at("maintenance")} manage={manage} />
-            <PartialForm key={`s-${at("support")?.updatedAt}`} setting={at("support")} manage={manage} settingKey="support" title="Support contacts" description="Shown in the apps' help screen. Empty fields are hidden."
-              toForm={contactForm} changesOf={contactChanges} errorsOf={contactErrors}
-              fieldsOf={(f) => <>{f("email", "Email", { type: "email", inputMode: "email" })}{f("phone", "Phone", { inputMode: "tel" })}{f("whatsapp", "WhatsApp")}{f("hours", "Opening hours", {}, "For example Mon–Sat, 10am–7pm IST")}</>} />
-            <PartialForm key={`l-${at("legal")?.updatedAt}`} setting={at("legal")} manage={manage} settingKey="legal" title="Legal links" description="Linked from sign-up and the apps' settings."
-              toForm={legalForm} changesOf={legalChanges} errorsOf={legalErrors}
-              fieldsOf={(f) => <>{LEGAL_LINKS.map(([k, label]) => <div key={k}>{f(k, label, { placeholder: "https://…", inputMode: "url" })}</div>)}</>} />
-            <AppVersions key={`v-${at("appVersions")?.updatedAt}`} setting={at("appVersions")} manage={manage} />
-          </div>
-        </QueryState>
+      <PageHead title="Settings" sub="What the apps read when they start, the pages they show, and the state of the services behind them. The apps pick up changes within 15 seconds." />
+      <Tabs label="Settings sections" value={tab} onChange={(t) => f.setMany({ tab: t === "settings" ? "" : t })} items={TABS} />
+      {tab === "settings" && (
+        <>
+          {!manage && <Notice tone="info" className="mb-4">You can view these settings but not change them. Changing them needs the settings.manage permission.</Notice>}
+          <h2 className="mb-3 text-lg font-semibold">App settings</h2>
+          {q.isPending ? <div aria-busy="true" aria-label="Loading" className="grid gap-4 lg:grid-cols-2"><Skeleton className="h-72" /><Skeleton className="h-72" /></div> : (
+            <QueryState query={q}>
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
+                <Maintenance key={`m-${at("maintenance")?.updatedAt}`} setting={at("maintenance")} manage={manage} />
+                <PartialForm key={`s-${at("support")?.updatedAt}`} setting={at("support")} manage={manage} settingKey="support" title="Support contacts" description="Shown in the apps' help screen. Empty fields are hidden."
+                  toForm={contactForm} changesOf={contactChanges} errorsOf={contactErrors}
+                  fieldsOf={(field) => <>{field("email", "Email", { type: "email", inputMode: "email" })}{field("phone", "Phone", { inputMode: "tel" })}{field("whatsapp", "WhatsApp")}{field("hours", "Opening hours", {}, "For example Mon–Sat, 10am–7pm IST")}</>} />
+                <PartialForm key={`l-${at("legal")?.updatedAt}`} setting={at("legal")} manage={manage} settingKey="legal" title="Legal links" description="Web addresses of the terms, privacy, refund and about pages. The written pages themselves are under the Pages tab."
+                  toForm={legalForm} changesOf={legalChanges} errorsOf={legalErrors}
+                  fieldsOf={(field) => <>{LEGAL_LINKS.map(([k, label]) => <div key={k}>{field(k, label, { placeholder: "https://…", inputMode: "url" })}</div>)}</>} />
+                <AppVersions key={`v-${at("appVersions")?.updatedAt}`} setting={at("appVersions")} manage={manage} />
+              </div>
+            </QueryState>
+          )}
+        </>
       )}
-      <h2 className="mb-3 mt-8 text-lg font-semibold">Integrations</h2>
-      <p className="mb-3 text-sm text-muted">Read-only. Services are connected on the server; no credentials are shown here.</p>
-      <Integrations />
+      {tab === "pages" && (
+        <>
+          <p className="mb-4 max-w-3xl text-sm text-muted">The terms, privacy policy, refund policy and about text the apps show. Pages are written in Markdown and stay hidden until they are published. The web addresses of these pages are kept in <button type="button" className="text-amber-ink underline" onClick={() => f.setMany({ tab: "" })}>Legal links</button> under App settings.</p>
+          <PagesPanel />
+        </>
+      )}
+      {tab === "integrations" && (
+        <>
+          <h2 className="mb-3 text-lg font-semibold">Integrations</h2>
+          <p className="mb-3 text-sm text-muted">Services are connected on the server; no credentials are shown here.</p>
+          <Integrations manage={manage} />
+        </>
+      )}
     </>
   );
 }

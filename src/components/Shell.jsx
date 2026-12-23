@@ -1,6 +1,6 @@
 import { cancelAllUploads } from "@/lib/uploads";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, Building2, CircleHelp, Gift, ShieldAlert, Clapperboard, CreditCard, Film, HardDrive, History, Languages, LayoutDashboard, LayoutTemplate, LogOut, Megaphone, Menu, KeyRound, LifeBuoy, Receipt, Settings, ShieldCheck, ContactRound, Tags, Shapes, TicketPercent, UserRound, Users, UserSquare2, X } from "lucide-react";
+import { Bell, Building2, CircleHelp, Gift, IndianRupee, ShieldAlert, Clapperboard, CreditCard, Film, HardDrive, History, Languages, LayoutDashboard, LayoutTemplate, LogOut, Megaphone, Menu, KeyRound, LifeBuoy, Receipt, Settings, ShieldCheck, ContactRound, Tags, Shapes, TicketPercent, UserRound, Users, UserSquare2, X } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { Button, ErrorState, Skeleton, ThemeToggle } from "@/ui";
@@ -26,6 +26,7 @@ const NAV = [
   { href: "/transactions", label: "Transactions", icon: Receipt, perm: "transactions.view", group: "Money" },
   { href: "/rewards", label: "Rewards & referrals", icon: Gift, perm: ["rewards.view", "rewards.manage"], group: "Money" },
   { href: "/plans", label: "Plans", icon: CreditCard, perm: "plans.manage", group: "Money" },
+  { href: "/pricing", label: "Title pricing", icon: IndianRupee, perm: "pricing.manage", group: "Money" },
   { href: "/coupons", label: "Coupons", icon: TicketPercent, perm: "coupons.manage", group: "Money" },
   { href: "/ads", label: "Ads", icon: Megaphone, perm: "ads.manage", group: "Money" },
   { href: "/support/tickets", label: "Support tickets", icon: LifeBuoy, perm: "support.view", group: "Support" },

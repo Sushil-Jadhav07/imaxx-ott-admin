@@ -25,6 +25,7 @@ const Ads = lazy(() => import("@/pages/Ads"));
 const Users = lazy(() => import("@/pages/Users"));
 const UserDetail = lazy(() => import("@/pages/UserDetail"));
 const UserAccess = lazy(() => import("@/pages/UserAccess"));
+const Pricing = lazy(() => import("@/pages/Pricing"));
 const Settings = lazy(() => import("@/pages/Settings"));
 const SupportTickets = lazy(() => import("@/pages/SupportTickets"));
 const TicketDetail = lazy(() => import("@/pages/TicketDetail"));
@@ -106,6 +107,7 @@ export function App() {
             <Route path="/rewards" element={page("Rewards & referrals", <Rewards />)} />
             <Route path="/creators" element={page("Creators", <Creators />)} />
             <Route path="/creators/:id" element={page("Creator", <CreatorDetail />)} />
+            <Route path="/pricing" element={page("Title pricing", <Pricing />)} />
             <Route path="/settings" element={page("Settings", <Settings />)} />
             <Route path="/support" element={<SupportHome />} />
             <Route path="/support/tickets" element={page("Support tickets", <SupportTickets />)} />
