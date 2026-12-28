@@ -47,6 +47,19 @@ export const qs = (o = {}) => {
   return s ? `?${s}` : "";
 };
 
+/**
+ * Seconds to wait after a 429. The Retry-After response header comes first (whole seconds, or an HTTP date),
+ * then details.retryAfter from the JSON error. Returns a whole number of seconds (at least 1), or null.
+ * A browser only exposes this header to the page if the API lists it in Access-Control-Expose-Headers.
+ */
+export function retryAfterSeconds(header, fromDetails, now = Date.now()) {
+  const h = typeof header === "string" ? header.trim() : "";
+  if (/^\d+(\.\d+)?$/.test(h)) { const n = Math.ceil(Number(h)); if (n > 0) return n; }
+  else if (h) { const at = Date.parse(h); if (Number.isFinite(at)) { const n = Math.ceil((at - now) / 1000); if (n > 0) return n; } }
+  const d = Number(fromDetails);
+  return Number.isFinite(d) && d > 0 ? Math.ceil(d) : null;
+}
+
 export function createRequester({ baseUrl = "", fetcher, tokens = createTokenStore(), onSessionEnd = () => {} } = {}) {
   const base = String(baseUrl).replace(/\/+$/, "") + "/admin";
   const doFetch = (...a) => (fetcher ?? globalThis.fetch)(...a);
@@ -77,9 +90,13 @@ export function createRequester({ baseUrl = "", fetcher, tokens = createTokenSto
     const e = json?.error;
     if (e?.code) {
       let message = e.message || `Request failed (${res.status}).`;
-      const wait = e.details?.retryAfter;
-      if (res.status === 429 && wait) message = `Too many attempts. Try again in ${Math.ceil(wait)} seconds.`;
+      const wait = res.status === 429 ? retryAfterSeconds(res.headers?.get?.("retry-after"), e.details?.retryAfter) : null;
+      if (wait) message = `Too many attempts. Try again in ${wait} seconds.`;
       throw new ApiClientError(res.status, e.code, message, e.details);
+    }
+    if (res.status === 429) {
+      const wait = retryAfterSeconds(res.headers?.get?.("retry-after"), null);
+      throw new ApiClientError(429, "RATE_LIMITED", wait ? `Too many attempts. Try again in ${wait} seconds.` : "Too many attempts. Please wait a moment and try again.");
     }
     // The server answered in a shape the API documents do not describe: say so instead of guessing.
     throw new ApiClientError(res.status, "UNEXPECTED_RESPONSE", `The server gave an unexpected answer (HTTP ${res.status}) for ${method} ${path.split("?")[0]}.`);

@@ -5,6 +5,13 @@ import { Button, Dialog, Field, Input, Notice, Segmented, useToast } from "@/ui"
 import { api } from "@/lib/client";
 import { splitIssues } from "@/lib/rules";
 
+/** Friendly text for the link errors the import call documents (all 400). Matched on error.code. */
+export const LINK_MESSAGES = {
+  INVALID_LINK: "That doesn't look like a valid link. Paste a full web address that starts with https://",
+  LINK_NOT_REACHABLE: "The server couldn't open that link. Check that it is public and still works, then try again.",
+  LINK_NOT_A_FILE: "That link opens a web page, not a video file. Paste a direct link to the video file.",
+};
+
 const PURPOSES = [{ value: "main", label: "Main video" }, { value: "trailer", label: "Trailer" }];
 
 /** chooseMain: a movie, where the link can be the main video or the trailer. onImported also runs if this was closed meanwhile. */
@@ -20,8 +27,9 @@ export function ImportDialog({ ownerType, ownerId, purpose, chooseMain, onImport
     onSuccess: async (data) => { await onImported(data); if (mounted.current) onClose(); },
     onError: (e) => {
       const notSetUp = e.status === 503 && String(e.code).endsWith("_NOT_CONFIGURED");
-      const message = notSetUp ? "Video import isn't set up on this server yet" : e.message;
+      const message = notSetUp ? "Video import isn't set up on this server yet" : LINK_MESSAGES[e.code] ?? e.message;
       if (!mounted.current) return toast(message, "bad");
+      if (e.code === "INVALID_LINK" || e.code === "LINK_NOT_REACHABLE" || e.code === "LINK_NOT_A_FILE") return setUrlError(message);
       if (e.code === "VALIDATION_ERROR") {
         const { fields, rest } = splitIssues(e.details, (path) => (path.endsWith("url") ? "url" : null));
         return setUrlError(fields.url ?? (rest.join(" · ") || e.message));

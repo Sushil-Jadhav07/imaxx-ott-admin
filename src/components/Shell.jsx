@@ -1,6 +1,6 @@
 import { cancelAllUploads } from "@/lib/uploads";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, Building2, CircleHelp, Gift, IndianRupee, ShieldAlert, Clapperboard, CreditCard, Film, HardDrive, History, Languages, LayoutDashboard, LayoutTemplate, LogOut, Megaphone, Menu, KeyRound, LifeBuoy, Receipt, Settings, ShieldCheck, ContactRound, Tags, Shapes, TicketPercent, UserRound, Users, UserSquare2, X } from "lucide-react";
+import { Bell, Building2, Radio, CircleHelp, Gift, IndianRupee, ShieldAlert, Clapperboard, CreditCard, Film, HardDrive, History, Languages, LayoutDashboard, LayoutTemplate, LogOut, Megaphone, Menu, KeyRound, LifeBuoy, Receipt, Settings, ShieldCheck, ContactRound, Tags, Shapes, TicketPercent, UserRound, Users, UserSquare2, X } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { Button, ErrorState, Skeleton, ThemeToggle } from "@/ui";
@@ -21,6 +21,7 @@ const NAV = [
   { href: "/people", label: "People", icon: UserSquare2, perm: "content.view", group: "Catalogue setup" },
   { href: "/moderation", label: "Moderation", icon: ShieldAlert, perm: "moderation.manage", group: "Community" },
   { href: "/creators", label: "Creators", icon: Building2, perm: ["creators.view", "creators.manage"], group: "Community" },
+  { href: "/live", label: "Live events", icon: Radio, perm: ["live.view", "live.manage"], group: "Community" },
   { href: "/users", label: "Users", icon: ContactRound, perm: "users.view", group: "Customers" },
   { href: "/user-access", label: "User access", icon: KeyRound, perm: "users.view", group: "Customers" },
   { href: "/transactions", label: "Transactions", icon: Receipt, perm: "transactions.view", group: "Money" },

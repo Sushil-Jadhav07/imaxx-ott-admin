@@ -225,6 +225,24 @@ export function createAdminApi(options = {}) {
       /** { amount: integer (negative removes), note } */
       adjustCoins: (userId, b) => post(`/users/${id(userId)}/coins`, b),
     },
+    /**
+     * Live events. Reading needs live.view or live.manage; everything else needs live.manage.
+     * Only a live.manage caller gets the stream key and the encoder settings back (the `ingest` block).
+     */
+    live: {
+      /** { status: scheduled | live | ended | cancelled, q, creatorId, page, limit } */
+      list: (q) => get("/live", q),
+      get: (i) => get(`/live/${id(i)}`),
+      create: (b) => post("/live", b),
+      update: (i, b) => patch(`/live/${id(i)}`, b),
+      remove: (i) => del(`/live/${id(i)}`),
+      /** The answer is the event plus remindersSent. */
+      start: (i) => post(`/live/${id(i)}/start`),
+      /** reason is optional (up to 300 characters). */
+      stop: (i, reason) => post(`/live/${id(i)}/stop`, reason ? { reason } : {}),
+      cancel: (i, reason) => post(`/live/${id(i)}/cancel`, reason ? { reason } : {}),
+      resetStreamKey: (i) => post(`/live/${id(i)}/stream-key/reset`),
+    },
     /** Creators and studios. Reading needs creators.view or creators.manage; changing needs creators.manage. */
     creators: {
       list: (q) => get("/creators", q),

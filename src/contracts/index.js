@@ -3,7 +3,7 @@
 /* ───────────── permissions (ADMIN_API.md, DASHBOARD_MODULES_API.md and ADMIN_DASHBOARD_API.md) ───────────── */
 export const PERMISSIONS = [
   "dashboard.view", "analytics.view", "analytics.export",
-  "content.view", "content.edit", "content.publish", "content.delete", "categories.manage", "languages.manage", "home.manage", "moderation.manage", "creators.view", "creators.manage",
+  "content.view", "content.edit", "content.publish", "content.delete", "categories.manage", "languages.manage", "home.manage", "moderation.manage", "creators.view", "creators.manage", "live.view", "live.manage",
   "users.view", "users.manage",
   "plans.manage", "pricing.manage", "coupons.manage", "transactions.view", "refunds.manage", "ads.manage",
   "rewards.view", "rewards.manage",
