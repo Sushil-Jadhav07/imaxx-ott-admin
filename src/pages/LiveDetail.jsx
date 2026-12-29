@@ -12,13 +12,14 @@ import { QueryState } from "@/components/list";
 import { LiveDialog } from "@/components/live/LiveDialog";
 import { Ingest } from "@/components/live/Ingest";
 import { PreviewCard } from "@/components/live/Preview";
+import { isLiveNotConnected, liveRetry, LiveNotConnected } from "@/components/live/NotConnected";
 import { LIVE_MESSAGES } from "@/components/live/messages";
 
 const Facts = ({ rows }) => <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">{rows.map(([k, v]) => <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd className="break-words">{v || <span className="text-dim">—</span>}</dd></div>)}</dl>;
 const END_REASON = { stopped: "Stopped by staff", no_video: "Ended automatically: no video for 30 minutes", cancelled: "Called off" };
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-function Event({ event, refetching, onRefresh }) {
+function Event({ event, refetching, onRefresh, notConnected }) {
   const { can } = useStaff(); const qc = useQueryClient(); const { toast } = useToast(); const navigate = useNavigate();
   const manage = can("live.manage");
   const [edit, setEdit] = useState(false); const [dialog, setDialog] = useState(null);
@@ -36,13 +37,13 @@ function Event({ event, refetching, onRefresh }) {
   };
   /** The optional reason is checked before anything is sent, so a too-long one does not reload the page. */
   const withReason = (call, done) => (r) => { const bad = liveReasonProblem(r); if (bad) throw new Error(bad); return run(() => call(r || undefined), done); };
-  const btn = (type, label, variant = "secondary") => <Button variant={variant} onClick={() => setDialog(type)}>{label}</Button>;
+  const btn = (type, label, variant = "secondary") => <Button variant={variant} disabled={notConnected} onClick={() => setDialog(type)}>{label}</Button>;
   const ended = event.status === "ended" || event.status === "cancelled";
   return (
     <>
       <PageHead title={event.title} sub={`${liveStatusLabel(event.status)} · ${event.status === "live" && event.startedAt ? `started ${fmtDateTime(event.startedAt)}` : `starts ${fmtDateTime(event.scheduledAt)}`}`}
         actions={manage && <>
-          {acts.edit && <Button variant="secondary" onClick={() => setEdit(true)}>Edit</Button>}
+          {acts.edit && <Button variant="secondary" disabled={notConnected} onClick={() => setEdit(true)}>Edit</Button>}
           {acts.start && btn("start", "Start", "primary")}
           {acts.stop && btn("stop", "Stop", "danger")}
           {acts.resetKey && btn("reset", "Reset stream key")}
@@ -50,6 +51,7 @@ function Event({ event, refetching, onRefresh }) {
           {acts.remove && btn("delete", "Delete", "danger")}
         </>} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+        {notConnected && <LiveNotConnected />}
         {event.status === "live" && !connected && <Notice tone="warn" title="No video is arriving">The event is live but the encoder is not sending video. Viewers see that it is starting soon. A live event with no video for 30 minutes ends by itself.</Notice>}
         {event.status === "cancelled" && <Notice tone="warn" title="This event was cancelled">{event.endReason || "It is no longer shown in the apps and its stream key stopped working."}</Notice>}
         {event.status === "ended" && <Notice tone="info" title="This event has ended">{END_REASON[event.endReason] ?? event.endReason ?? (event.endedAt ? `Ended ${fmtDateTime(event.endedAt)}.` : "")}</Notice>}
@@ -111,14 +113,14 @@ function Event({ event, refetching, onRefresh }) {
 export default function LiveDetail() {
   const { id } = useParams();
   const q = useQuery({
-    queryKey: ["live", "one", id], queryFn: () => api.live.get(id),
+    queryKey: ["live", "one", id], queryFn: () => api.live.get(id), retry: liveRetry,
     // The video service is asked at most every 15 seconds, so polling faster only repeats the same answer.
-    refetchInterval: (query) => (["scheduled", "live"].includes(query.state.data?.status) ? 15_000 : false),
+    refetchInterval: (query) => (isLiveNotConnected(query.state.error) ? 30_000 : ["scheduled", "live"].includes(query.state.data?.status) ? 15_000 : false),
   });
   return (
     <>
       <Link to="/live" className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text"><ArrowLeft className="size-4" aria-hidden />Live events</Link>
-      <QueryState query={q}>{q.data && <Event key={q.data.id} event={q.data} refetching={q.isFetching} onRefresh={() => q.refetch()} />}</QueryState>
+      {isLiveNotConnected(q.error) && !q.data ? <LiveNotConnected /> : <QueryState query={{ ...q, isError: q.isError && !(q.data && isLiveNotConnected(q.error)) }}>{q.data && <Event key={q.data.id} event={q.data} refetching={q.isFetching} onRefresh={() => q.refetch()} notConnected={isLiveNotConnected(q.error)} />}</QueryState>}
     </>
   );
 }

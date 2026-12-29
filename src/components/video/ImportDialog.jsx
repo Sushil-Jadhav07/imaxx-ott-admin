@@ -24,7 +24,7 @@ export function ImportDialog({ ownerType, ownerId, purpose, chooseMain, onImport
   const run = useMutation({
     mutationKey: ["import-video", ownerId],
     mutationFn: (link) => (ownerType === "episode" ? api.videos.importForEpisode(ownerId, link) : api.videos.importForTitle(ownerId, choice, link)),
-    onSuccess: async (data) => { await onImported(data); if (mounted.current) onClose(); },
+    onSuccess: async (data) => { await onImported(data, choice); if (mounted.current) onClose(); },
     onError: (e) => {
       const notSetUp = e.status === 503 && String(e.code).endsWith("_NOT_CONFIGURED");
       const message = notSetUp ? "Video import isn't set up on this server yet" : LINK_MESSAGES[e.code] ?? e.message;

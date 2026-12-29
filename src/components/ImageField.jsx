@@ -60,7 +60,7 @@ export function ImageField({ label, kind, value, onChange, disabled, hint }) {
     const problem = imageFileProblem(file) || imageFileProblem(file, await readSize(file));
     if (problem) return setErr(problem);
     setBusy(true);
-    try { const d = await api.images.upload(kind, file); onChange(d.url); } catch (e) {
+    try { const d = await api.images.upload(kind, file); setNoStorage(false); onChange(d.url); } catch (e) {
       if (e.code === "MEDIA_NOT_CONFIGURED") { setNoStorage(true); setByUrl(true); }
       else setErr(errMsg(e, MESSAGES));
     } finally { setBusy(false); }

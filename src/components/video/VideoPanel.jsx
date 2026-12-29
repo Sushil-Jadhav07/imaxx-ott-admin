@@ -49,16 +49,25 @@ export function VideoPanel({ ownerType, ownerId, purpose = "main", movie = false
     await startUpload(video.id, file, checked(d?.upload ?? d));
   });
   const pick = () => picker.current?.click();
-  /** The import response is not documented: take the video's id if it has one, else find the new one in a fresh list. */
-  const imported = async (data) => {
-    const video = data?.video ?? data;
-    if (video?.id) markImport(video.id);
-    else if (q.data) {
+  /**
+   * The import answers { id, imported, video, source }. The new video card appears at once (the list is seeded with it)
+   * and the card then reads GET /videos/{id} every 5 s until it is no longer processing. Older servers that answer
+   * with the video alone, or with no video, still work: the new video is then found in a fresh list.
+   */
+  const imported = async (data, chosen) => {
+    const video = data?.video ?? (data?.status ? data : null);
+    if (video?.id) {
+      markImport(video.id);
+      const seeded = { ...video, purpose: video.purpose ?? (ownerType === "episode" ? undefined : chosen ?? purpose) };
+      qc.setQueryData(["video", video.id], (old) => old ?? seeded);
+      qc.setQueryData(["videos", ownerType, ownerId], (old) => [seeded, ...(old ?? []).filter((v) => v.id !== video.id)]);
+    } else if (q.data) {
       const known = new Set(q.data.map((v) => v.id));
       const list = await qc.fetchQuery({ ...videosQuery(ownerType, ownerId), staleTime: 0 }).catch(() => []);
       list.filter((v) => !known.has(v.id) && v.status === "awaiting_upload").forEach((v) => markImport(v.id));
     }
-    toast("Import started. It also shows in the Media library.");
+    const src = data?.source; const size = Number(src?.sizeBytes);
+    toast(src?.fileName ? `Import started: ${src.fileName}${Number.isFinite(size) && size > 0 ? ` (${(size / 1048576).toFixed(size < 10485760 ? 1 : 0)} MB)` : ""}. It also shows in the Media library.` : "Import started. It also shows in the Media library.");
     changed();
   };
 

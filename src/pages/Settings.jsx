@@ -190,7 +190,8 @@ function Integrations({ manage }) {
           const [tone, label] = STATUS[i.status] ?? ["neutral", i.status];
           const { note, ...rest } = i.details ?? {};
           return (
-            <li key={i.key} className="rounded-xl border border-line bg-surface p-4 shadow-card">
+            // Not available in this release: shown, but greyed out so it does not look like something to set up.
+            <li key={i.key} data-status={i.status} aria-disabled={i.status === "not_available" || undefined} className={`rounded-xl border border-line bg-surface p-4 shadow-card ${i.status === "not_available" ? "opacity-60" : ""}`}>
               <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{i.name}</p><Badge tone={tone}>{label}</Badge></div>
               {note && <p className="mt-2 text-sm text-muted">{note}</p>}
               {Object.keys(rest).length > 0 && <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-xs">{Object.entries(rest).map(([k, v]) => <div key={k} className="contents"><dt className="text-dim">{words(k)}</dt><dd className="min-w-0 break-words">{shown(k, v)}</dd></div>)}</dl>}
