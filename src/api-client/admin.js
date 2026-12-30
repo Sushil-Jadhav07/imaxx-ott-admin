@@ -241,6 +241,8 @@ export function createAdminApi(options = {}) {
       /** reason is optional (up to 300 characters). */
       stop: (i, reason) => post(`/live/${id(i)}/stop`, reason ? { reason } : {}),
       cancel: (i, reason) => post(`/live/${id(i)}/cancel`, reason ? { reason } : {}),
+      /** Starts the (billed) channel ahead of time for a Google Cloud (provider.name "gcp") event. live.manage; 409 NOT_SCHEDULED once it has started or was called off. */
+      prepare: (i) => post(`/live/${id(i)}/prepare`),
       resetStreamKey: (i) => post(`/live/${id(i)}/stream-key/reset`),
     },
     /** Creators and studios. Reading needs creators.view or creators.manage; changing needs creators.manage. */

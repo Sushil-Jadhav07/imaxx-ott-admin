@@ -36,7 +36,7 @@ export function Ingest({ ingest }) {
         <Row label="Stream key" value={ingest.streamKey} secret />
         {srt && <hr className="border-line" />}
         <Row label="SRT address" value={ingest.srtUrl} />
-        <Row label="SRT stream ID" value={ingest.srtStreamId} />
+        <Row label="SRT stream ID" value={ingest.srtStreamId} secret />
         <Row label="SRT passphrase" value={ingest.srtPassphrase} secret />
       </div>
     </Card>

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Badge, Button, ConfirmDialog, Notice, useToast } from "@/ui";
 import { api, errMsg, fmtDateTime, useStaff } from "@/lib/client";
-import { clock, LIVE_ACCESS, LIVE_REASON_MAX, LIVE_TONE, liveActions, liveReasonProblem, liveStatusLabel } from "@/lib/liveForm";
+import { alwaysReady, channelLabel, clock, LIVE_ACCESS, LIVE_REASON_MAX, LIVE_TONE, liveActions, liveProviderName, liveReasonProblem, liveStatusLabel, needsPrepare } from "@/lib/liveForm";
 import { AGE_RATINGS } from "@/contracts";
 import { Card, PageHead } from "@/components/ui";
 import { QueryState } from "@/components/list";
@@ -25,6 +25,7 @@ function Event({ event, refetching, onRefresh, notConnected }) {
   const [edit, setEdit] = useState(false); const [dialog, setDialog] = useState(null);
   const acts = liveActions(event); const provider = event.provider ?? {};
   const connected = provider.inputState === "connected";
+  const gcp = liveProviderName(event) === "gcp"; const channel = channelLabel(provider.channelState);
   const keep = (saved) => { const next = { ...saved }; delete next.remindersSent; qc.setQueryData(["live", "one", event.id], (old) => ({ ...old, ...next })); };
   const refresh = () => qc.invalidateQueries({ queryKey: ["live", "list"] });
   /** Runs an action; on failure the page is reloaded (the state may have changed) and the message is shown in the dialog. */
@@ -44,6 +45,8 @@ function Event({ event, refetching, onRefresh, notConnected }) {
       <PageHead title={event.title} sub={`${liveStatusLabel(event.status)} · ${event.status === "live" && event.startedAt ? `started ${fmtDateTime(event.startedAt)}` : `starts ${fmtDateTime(event.scheduledAt)}`}`}
         actions={manage && <>
           {acts.edit && <Button variant="secondary" disabled={notConnected} onClick={() => setEdit(true)}>Edit</Button>}
+          {needsPrepare(event) && btn("prepare", "Prepare stream")}
+          {alwaysReady(event) && <span className="text-sm text-muted">No preparation needed, always ready</span>}
           {acts.start && btn("start", "Start", "primary")}
           {acts.stop && btn("stop", "Stop", "danger")}
           {acts.resetKey && btn("reset", "Reset stream key")}
@@ -74,9 +77,12 @@ function Event({ event, refetching, onRefresh, notConnected }) {
           <div className="grid content-start gap-4">
             <Card title="Encoder" actions={!ended && <Button variant="ghost" size="sm" loading={refetching} onClick={onRefresh}><RefreshCw className="size-4" aria-hidden />Check now</Button>}>
               <Facts rows={[
-                ["Status", <Badge key="s" tone={connected ? "ok" : "neutral"}>{connected ? "Connected: video is arriving" : "Not connected"}</Badge>],
+                ...(channel ? [["Channel", <Badge key="c" tone={channel === "Ready" ? "ok" : channel === "Starting" ? "info" : "neutral"}>{channel}</Badge>]] : []),
+                ["Encoder", <Badge key="s" tone={connected ? "ok" : "neutral"}>{connected ? "Connected: video is arriving" : ended ? "Not connected" : "Waiting for encoder"}</Badge>],
                 ["Last checked", fmtDateTime(provider.checkedAt)],
               ]} />
+              {needsPrepare(event) && <p className="mt-3 text-sm text-muted">{channel === "Ready" ? "The channel is prepared. It is billed until the event is stopped or cancelled." : channel === "Starting" ? "The channel is starting. It takes 1 to 3 minutes to become ready." : "Press Prepare stream about 10 minutes before the event so the channel is ready on time."}</p>}
+              {alwaysReady(event) && <p className="mt-3 text-sm text-muted">No preparation needed, always ready.</p>}
               {!ended && <p className="mt-3 text-xs text-dim">Checked about every 15 seconds while this page is open.</p>}
             </Card>
             <Card title="Preview"><PreviewCard preview={event.preview} onRefresh={onRefresh} /></Card>
@@ -91,8 +97,17 @@ function Event({ event, refetching, onRefresh, notConnected }) {
       </div>
 
       {edit && <LiveDialog event={event} onClose={() => setEdit(false)} onSaved={(saved) => saved && keep(saved)} />}
+      <ConfirmDialog open={dialog === "prepare"} onClose={() => setDialog(null)} title="Prepare the stream?" confirmLabel="Prepare stream"
+        description="The channel starts now and is billed until you press Stop or Cancel."
+        onConfirm={() => run(() => api.live.prepare(event.id), "Preparing the stream. It is ready in 1 to 3 minutes.")}>
+        <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted">
+          <li>It takes 1 to 3 minutes for the channel to become ready.</li>
+          <li>Best pressed about 10 minutes before the event starts.</li>
+          <li>A prepared event that never starts is stopped automatically after 3 hours.</li>
+        </ul>
+      </ConfirmDialog>
       <ConfirmDialog open={dialog === "start"} onClose={() => setDialog(null)} title="Start this event now?" confirmLabel="Start"
-        description={connected ? "Viewers can watch as soon as the video arrives. Everyone who tapped Remind me gets a notification." : "No video is arriving from the encoder yet. You can still start: viewers see that the event is starting in a moment. Everyone who tapped Remind me gets a notification."}
+        description={`${connected ? "Viewers can watch as soon as the video arrives." : "No video is arriving from the encoder yet. You can still start: viewers see that the event is starting in a moment."} Everyone who tapped Remind me gets a notification.${gcp ? ' Start prepares the channel if it is not ready yet, so viewers may see "starting in a moment" for a few minutes.' : ""}`}
         onConfirm={() => run(() => api.live.start(event.id), (s) => (s?.remindersSent ? `Event is live. ${plural(s.remindersSent, "reminder", "reminders")} sent.` : "Event is live"))} />
       <ConfirmDialog open={dialog === "stop"} onClose={() => setDialog(null)} title="Stop this event?" confirmLabel="Stop event" danger optionalReason reasonLabel="Reason (optional, kept for moderation)" reasonMaxLength={LIVE_REASON_MAX}
         description="The broadcast ends for everyone watching. This cannot be undone. If replay is on, the recording appears once the video service has finished it."

@@ -25,7 +25,25 @@ export function liveActions(event) {
   };
 }
 
-export const blankLive = () => ({ title: "", description: "", posterUrl: "", bannerUrl: "", creatorId: "", ageRating: "U", access: "free", isPublished: true, replayEnabled: true, scheduledAt: "" });
+/** Live events run on one of two providers: "gcp" (the channel must be prepared and is billed while it runs) or "cloudflare" (always ready). */
+export const liveProviderName = (e) => String(e?.provider?.name ?? "").toLowerCase();
+export const needsPrepare = (e) => e?.status === "scheduled" && liveProviderName(e) === "gcp";
+export const alwaysReady = (e) => e?.status === "scheduled" && liveProviderName(e) === "cloudflare";
+
+/** provider.channelState in plain words. The values are the server's, so an unknown one is shown as sent (underscores to spaces). */
+export function channelLabel(state) {
+  const s = String(state ?? "").trim();
+  if (!s) return "";
+  const k = s.toLowerCase();
+  if (["stopped", "idle", "off", "not_started", "none"].includes(k)) return "Not started";
+  if (["starting", "preparing", "provisioning", "creating"].includes(k)) return "Starting";
+  if (["running", "ready", "active", "started", "on"].includes(k)) return "Ready";
+  if (["stopping", "deleting"].includes(k)) return "Stopping";
+  const t = s.replace(/[_-]+/g, " ").toLowerCase();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+export const blankLive =() => ({ title: "", description: "", posterUrl: "", bannerUrl: "", creatorId: "", ageRating: "U", access: "free", isPublished: true, replayEnabled: true, scheduledAt: "" });
 
 export function liveForm(e) {
   return {
