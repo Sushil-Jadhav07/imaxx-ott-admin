@@ -7,8 +7,10 @@ export const MAX_USERS = 1000;
 
 export const AUDIENCE_TYPES = [["all", "Every active account"], ["plan", "Subscribers of chosen plans"], ["no_plan", "Users without a plan"], ["platform", "Users signed in on chosen platforms"], ["users", "Specific users"]];
 export const LINK_TYPES = [["", "No link"], ["title", "A title"], ["url", "A web address"], ["screen", "An app screen"]];
-const LINK_HELP = { title: "Title id or slug, for example demo-steel-city", url: "A full address starting with https://", screen: "Screen name, for example plans" };
+const LINK_HELP = { title: "Title id or slug, for example demo-steel-city", url: "A full address starting with https://" };
 export const linkHelp = (type) => LINK_HELP[type];
+/** The app screens the phone, TV and web apps know how to open (ADMIN_DASHBOARD_PUSH.md, "App screen names"). */
+export const APP_SCREENS = [["plans", "Plans"], ["account/billing", "Billing history"], ["account/subscription", "My subscription"]];
 
 export const blankNotification = () => ({
   title: "", body: "", imageUrl: "", linkType: "", linkValue: "", category: "general",
@@ -45,6 +47,7 @@ export function notificationErrors(f, now = Date.now()) {
   if (text(f.imageUrl) && !/^https?:\/\/\S+$/i.test(text(f.imageUrl))) err.imageUrl = "A full image address.";
   if (f.linkType && !text(f.linkValue)) err.linkValue = "Fill in where the link goes.";
   if (f.linkType === "url" && text(f.linkValue) && !/^https:\/\/\S+$/i.test(text(f.linkValue))) err.linkValue = "A full address starting with https://";
+  if (f.linkType === "screen" && text(f.linkValue) && !APP_SCREENS.some(([s]) => s === text(f.linkValue))) err.linkValue = "Choose one of the app screens.";
   const audience = audienceProblem(f);
   if (audience) err.audience = audience;
   if (!channelsOf(f).length) err.channels = "Choose at least one channel.";

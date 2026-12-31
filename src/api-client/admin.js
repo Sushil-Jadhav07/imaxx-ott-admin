@@ -46,6 +46,14 @@ export function createAdminApi(options = {}) {
       setup2fa: () => post("/me/2fa/setup"),
       enable2fa: (code) => post("/me/2fa/enable", { code }),
       disable2fa: (password, code) => post("/me/2fa/disable", { password, code }),
+      /** Staff push in this browser: status, register / remove the Firebase token, alert choices, test. */
+      push: {
+        get: () => get("/me/push"),
+        register: (token) => put("/me/push/device", { token }),
+        remove: () => del("/me/push/device"),
+        preferences: (b) => put("/me/push/preferences", b),
+        test: () => post("/me/push/test"),
+      },
     },
 
     permissions: () => get("/permissions"),

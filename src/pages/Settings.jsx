@@ -171,6 +171,7 @@ function FirebaseCheck({ manage }) {
             <dt className="text-dim">Reachable</dt><dd>{r.reachable ? "Yes" : "No"}</dd>
             <dt className="text-dim">Firebase answered with</dt><dd>{r.status ?? "—"}</dd>
           </dl>
+          {r.reachable && (r.status === 400 || r.status === 404) && <p className="text-xs text-dim">{r.status} is expected. The check sends a test-only request to a made-up device id, so Firebase let the server in and then refused that id. A credentials problem would answer 401 or 403.</p>}
           {r.configured && !r.reachable && (r.status === 401 || r.status === 403) && <p className="text-xs text-warn">Firebase refused the server. The Firebase Cloud Messaging API Admin role is missing for its account.</p>}
         </div>
       )}

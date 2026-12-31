@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Badge, Button, ConfirmDialog, Dialog, Field, Input, Notice, Segmented, Select, Skeleton, Switch, Textarea, useToast } from "@/ui";
 import { api, errMsg, fmtDateTime, useStaff } from "@/lib/client";
 import { AD_PLATFORMS, NOTIFICATION_CATEGORIES, NOTIFICATION_STATUSES } from "@/contracts";
-import { audienceBody, audienceProblem, AUDIENCE_TYPES, audienceText, blankNotification, channelsOf, LINK_TYPES, linkHelp, notificationBody, notificationErrors, notificationList } from "@/lib/notifyForm";
+import { APP_SCREENS, audienceBody, audienceProblem, AUDIENCE_TYPES, audienceText, blankNotification, channelsOf, LINK_TYPES, linkHelp, notificationBody, notificationErrors, notificationList } from "@/lib/notifyForm";
 import { Card, PageHead } from "@/components/ui";
 import { asList, Pager, QueryState } from "@/components/list";
 import { ImageField } from "@/components/ImageField";
@@ -59,7 +59,7 @@ function Compose() {
   const channels = channelsOf(v).map((c) => (c === "push" ? "push" : "the in-app inbox")).join(" and ");
   return (
     <Card title="New notification">
-      {p?.pushConfigured === false && <Notice tone="warn" title="Push is not set up yet" className="mb-4">Sending push needs a Firebase project from IMAXX TV, which is still pending. Until then, notifications reach the in-app inbox only.</Notice>}
+      {p?.pushConfigured === false && <Notice tone="warn" title="Push is not connected" className="mb-4">The server has no Firebase connection, so push would be skipped and notifications reach the in-app inbox only. Run the check in Settings › Integrations › Push notifications (Firebase).</Notice>}
       <form onSubmit={submit} noValidate className="grid gap-4">
         {form.notice && <Notice tone="bad">{form.notice}</Notice>}
         {text("title", "Title", { maxLength: 100 })}
@@ -68,7 +68,9 @@ function Compose() {
         {form.errors.imageUrl && <p role="alert" className="-mt-2 text-xs text-bad">{form.errors.imageUrl}</p>}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Tapping it opens" error={form.errors.deepLink}>{(f) => <Select {...f} value={v.linkType} onChange={(x) => setV((s) => ({ ...s, linkType: x, linkValue: "" }))} options={options(LINK_TYPES)} />}</Field>
-          {v.linkType && text("linkValue", "Where to", {}, linkHelp(v.linkType))}
+          {v.linkType === "screen"
+            ? <Field label="Which screen" error={form.errors.linkValue}>{(f) => <Select {...f} value={v.linkValue} onChange={set("linkValue")} options={[{ value: "", label: "Choose a screen" }, ...options(APP_SCREENS)]} />}</Field>
+            : v.linkType && text("linkValue", "Where to", {}, linkHelp(v.linkType))}
           <Field label="Kind of message" hint="Viewers who turned off offers or new releases are skipped for those kinds.">{(f) => <Select {...f} value={v.category} onChange={set("category")} options={options(NOTIFICATION_CATEGORIES)} />}</Field>
         </div>
         <div className="grid gap-3">
@@ -79,10 +81,11 @@ function Compose() {
           {v.audienceType === "platform" && <Choices label="Platforms" items={AD_PLATFORMS} chosen={v.platforms} onChange={set("platforms")} />}
           {v.audienceType === "users" && <Field label="User ids" hint="One per line or separated by commas, up to 1000. The id is in a user's address in this panel.">{(f) => <Textarea {...f} rows={3} value={v.userIds} onChange={(e) => set("userIds")(e.target.value)} />}</Field>}
           <p className="text-sm text-muted" aria-live="polite">{!ready ? audienceProblem(v) : preview.isPending ? "Counting who would get it…" : preview.isError ? `Could not count the audience: ${errMsg(preview.error)}` : `This will reach ${reach}.`}</p>
+          {ready && p && v.push && p.pushConfigured !== false && num(p.pushDevices) === 0 && <p className="text-xs text-dim">0 push devices: no app has sent its device id for these users yet, or they turned push off. The inbox still works.</p>}
         </div>
         <div className="grid gap-2">
           <p className="text-[13px] font-medium text-muted">Channels</p>
-          <Switch label="Push notification" description={p?.pushConfigured === false ? "Not set up yet: nothing is pushed until Firebase is connected" : "Phones and TVs"} checked={v.push} onChange={set("push")} />
+          <Switch label="Push notification" description={p?.pushConfigured === false ? "Not connected: nothing is pushed until Firebase is connected" : "Phones, TVs and the website, once each app supports push"} checked={v.push} onChange={set("push")} />
           <Switch label="In-app inbox" description="The bell inside the apps" checked={v.inbox} onChange={set("inbox")} />
           <Switch label="WhatsApp" description="Not available in this release" checked={false} disabled onChange={() => {}} />
           {form.errors.channels && <p role="alert" className="text-xs text-bad">{form.errors.channels}</p>}
@@ -130,6 +133,7 @@ function Detail({ id, onClose }) {
                 <p className="mb-1 font-semibold">Delivery</p>
                 <Stats stats={n.stats} />
                 {n.stats.pushNote && <p className="mt-1 text-xs text-dim">{n.stats.pushNote}</p>}
+                <p className="mt-2 text-xs text-dim">Push sent means Firebase accepted it for that many devices, not that people saw it. Failed is usually an uninstalled app or an old device id. Skipped means the server had no Firebase connection.</p>
               </div>
             )}
             {n.error && <Notice tone="bad" title="It failed">{n.error}</Notice>}

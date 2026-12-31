@@ -7,6 +7,7 @@ import { Button, ErrorState, Skeleton, ThemeToggle } from "@/ui";
 import { Brand } from "./Brand";
 import { api, errMsg, useStaff } from "@/lib/client";
 import { can } from "@/contracts";
+import { refreshPushToken } from "@/lib/staffPush";
 
 /** Only modules that exist in the API are listed. perm: any one of the listed permissions opens the page. */
 const NAV = [
@@ -54,6 +55,8 @@ export function Shell({ children }) {
   const hasSession = api.hasSession();
   useEffect(() => { if (!isLogin && !hasSession) navigate("/login", { replace: true }); }, [isLogin, hasSession, navigate]);
   useEffect(() => setOpen(false), [path]);
+  // A new sign-in is a new session: re-register this browser for staff push if it was turned on here.
+  useEffect(() => { if (signedIn) refreshPushToken(); }, [signedIn]);
   const signOut = async () => {
     try { await api.auth.logout(); } catch { /* the tokens are cleared either way */ }
     cancelAllUploads(); qc.clear(); navigate("/login", { replace: true });

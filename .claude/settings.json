@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node -e \"import\\('./src/routes/admin.routes.js'\\).then\\(\\(\\)=>console.log\\('admin routes ok'\\)\\).catch\\(e=>{console.error\\(e.message\\);process.exit\\(1\\)}\\)\")",
+      "Bash(timeout 60 node -e \"Promise.all\\(['./src/services/staffPush.service.js','./src/services/support.service.js','./src/services/moderation.service.js','./src/services/commerce/payments.service.js','./src/routes/admin.routes.js','./db/migrations/20261231000001_staff_push.js'].map\\(f=>import\\(f\\)\\)\\).then\\(\\(\\)=>{console.log\\('all modules linked'\\);process.exit\\(0\\)}\\).catch\\(e=>{console.error\\('ERR',e.message\\);process.exit\\(1\\)}\\)\")"
+    ],
+    "additionalDirectories": [
+      "D:\\Clients\\imaxx\\backend\\db\\migrations",
+      "D:\\Clients\\imaxx\\backend\\src\\services",
+      "D:\\Clients\\imaxx\\backend\\src\\routes"
+    ]
+  }
+}

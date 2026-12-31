@@ -1,7 +1,9 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { BellRing } from "lucide-react";
 import QRCode from "qrcode";
 import { useState } from "react";
-import { Badge, Button, Field, Input, Notice, useToast } from "@/ui";
+import { Badge, Button, Field, Input, Notice, Skeleton, Switch, useToast } from "@/ui";
+import { disablePush, enablePush, permission, pushUnavailable } from "@/lib/staffPush";
 import { api, errMsg, fmtDateTime, ME_KEY, useStaff } from "@/lib/client";
 import { passwordProblem } from "@/lib/rules";
 import { Card, PageHead } from "@/components/ui";
@@ -80,6 +82,47 @@ function TwoFactor({ on, refresh }) {
   );
 }
 
+const PUSH_KEY = ["admin-me", "push"];
+
+/** Browser notifications for staff: new support requests, replies, titles to review, payment problems. */
+function StaffPush() {
+  const qc = useQueryClient(); const { toast } = useToast();
+  const q = useQuery({ queryKey: PUSH_KEY, queryFn: api.me.push.get });
+  const [err, setErr] = useState("");
+  const save = (data) => qc.setQueryData(PUSH_KEY, data);
+  const turn = useMutation({ mutationFn: (on) => (on ? enablePush() : disablePush()), onMutate: () => setErr(""), onSuccess: (d, on) => { save(d); toast(on ? "Notifications are on in this browser" : "Notifications are off in this browser"); }, onError: (e) => setErr(errMsg(e)) });
+  const prefs = useMutation({ mutationFn: api.me.push.preferences, onSuccess: save, onError: (e) => setErr(errMsg(e)) });
+  const test = useMutation({ mutationFn: api.me.push.test, onSuccess: (r) => toast(r.sent ? `Test sent to ${r.sent} ${r.sent === 1 ? "browser" : "browsers"}` : "Nothing was sent: no browser is turned on"), onError: (e) => setErr(errMsg(e)) });
+  const s = q.data; const why = pushUnavailable(); const blocked = permission() === "denied";
+  const allowed = s?.events.filter((e) => e.allowed) ?? [];
+  return (
+    <Card title="Notifications in this browser" actions={s && <Badge tone={s.thisBrowser ? "ok" : "neutral"}>{s.thisBrowser ? "On" : "Off"}</Badge>}>
+      {q.isPending ? <Skeleton className="h-24" /> : q.isError ? <Notice tone="bad">{errMsg(q.error)}</Notice> : (
+        <div className="grid gap-4">
+          <p className="text-sm text-muted">Get a browser notification when something needs you, even when this tab is in the background. Clicking it opens the right page. Signing out stops it for this browser.</p>
+          {err && <Notice tone="bad">{err}</Notice>}
+          {!s.pushConfigured && <Notice tone="warn" title="Push is not connected">The server has no Firebase connection, so nothing is sent yet.</Notice>}
+          {why ? <Notice tone="warn">{why}</Notice> : blocked && !s.thisBrowser ? <Notice tone="warn">Notifications are blocked for this site. Allow them in the browser's site settings (the icon left of the address), then turn them on here.</Notice> : null}
+          {!allowed.length && <Notice tone="info">Your role cannot act on any of the alerts (support, moderation or transactions), so you would get none.</Notice>}
+          <div className="flex flex-wrap gap-2">
+            {s.thisBrowser
+              ? <Button variant="secondary" loading={turn.isPending} onClick={() => turn.mutate(false)}>Turn off in this browser</Button>
+              : <Button loading={turn.isPending} disabled={!!why} onClick={() => turn.mutate(true)}><BellRing className="size-4" aria-hidden />Turn on in this browser</Button>}
+            {s.browsers > 0 && <Button variant="ghost" loading={test.isPending} onClick={() => test.mutate()}>Send a test</Button>}
+          </div>
+          {s.browsers > 0 && <p className="text-xs text-dim">On in {s.browsers} {s.browsers === 1 ? "browser" : "browsers"} for your account.</p>}
+          {allowed.length > 0 && (
+            <div className="grid gap-2">
+              <p className="text-[13px] font-medium text-muted">Alerts you get (all your browsers)</p>
+              {allowed.map((e) => <Switch key={e.key} label={e.label} checked={e.enabled} disabled={prefs.isPending} onChange={(on) => prefs.mutate({ [e.key]: on })} />)}
+            </div>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+}
+
 export default function Account() {
   const { me } = useStaff(); const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: ME_KEY });
@@ -88,6 +131,7 @@ export default function Account() {
       <PageHead title="My account" sub={`${me.name} · ${me.email}`} />
       <p className="mb-5 flex flex-wrap items-center gap-2 text-sm text-muted"><Badge tone="amber">{me.role.name}</Badge>{me.lastLoginAt && <span>Last sign-in {fmtDateTime(me.lastLoginAt)}</span>}</p>
       <div className="grid items-start gap-4 xl:grid-cols-2">
+        <StaffPush />
         <TwoFactor on={!!me.twoFactorEnabled} refresh={refresh} />
         <ChangePassword />
       </div>
