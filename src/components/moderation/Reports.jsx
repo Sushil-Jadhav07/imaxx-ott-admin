@@ -6,10 +6,10 @@ import { Badge, Button, ConfirmDialog, cn, Switch, Table, Td, Th, THead, Tr, use
 import { api, errMsg, fmtDateTime, useStaff } from "@/lib/client";
 import { REPORT_STATUSES } from "@/contracts";
 import { humanize, REPORT_NOTE_MAX, reportBody, reportNoteProblem } from "@/lib/communityForm";
-import { Pager, QueryState, useFilters } from "@/components/list";
+import { PAGE_SIZE, Pager, QueryState, useFilters } from "@/components/list";
 import { MODERATION_MESSAGES } from "@/components/community/messages";
 
-const LIMIT = 20;
+const LIMIT = PAGE_SIZE;
 const TONE = { open: "warn", resolved: "ok", dismissed: "neutral" };
 
 function Decide({ report, action, onClose }) {
@@ -77,8 +77,8 @@ export default function Reports() {
               </Tr>
             ))}
           </tbody>
+          <Pager page={f.page} limit={LIMIT} total={q.data?.total} onPage={(p) => f.set("page", p)} />
         </Table>
-        <Pager page={f.page} limit={LIMIT} total={q.data?.total} onPage={(p) => f.set("page", p)} />
       </QueryState>
       {dialog && <Decide key={dialog.report.id + dialog.action} {...dialog} onClose={() => setDialog(null)} />}
     </>

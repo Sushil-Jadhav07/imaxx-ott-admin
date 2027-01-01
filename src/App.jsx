@@ -2,10 +2,11 @@ import { lazy, Suspense, useEffect } from "react";
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { Providers } from "@/components/Providers";
 import { Shell, firstAllowed } from "@/components/Shell";
-import { ErrorState, Notice, Skeleton, buttonClass } from "@/ui";
+import { ErrorState, Notice, buttonClass } from "@/ui";
 import { API_BASE_URL, useStaff } from "@/lib/client";
 import { can } from "@/contracts";
 import { SUPPORT_TABS } from "@/components/support/SupportTabs";
+import { RouteSkeleton } from "@/components/Loaders";
 
 const Login = lazy(() => import("@/pages/Login"));
 const Overview = lazy(() => import("@/pages/Overview"));
@@ -81,7 +82,7 @@ export function App() {
   return (
     <Providers>
       <Shell>
-        <Suspense fallback={<Skeleton className="h-72" />}>
+        <Suspense fallback={<RouteSkeleton />}>
           <Routes>
             <Route path="/login" element={page("Sign in", <Login />)} />
             <Route path="/" element={page("Overview", <Overview />)} />

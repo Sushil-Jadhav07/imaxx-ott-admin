@@ -6,11 +6,11 @@ import { Badge, Button, cn, Select, Table, Td, Th, THead, Tr } from "@/ui";
 import { api, fmtDateTime } from "@/lib/client";
 import { TICKET_CATEGORIES, TICKET_PRIORITIES, TICKET_SORTS, TICKET_STATUSES } from "@/contracts";
 import { PageHead } from "@/components/ui";
-import { Pager, QueryState, SearchBox, useFilters } from "@/components/list";
+import { PAGE_SIZE, Pager, QueryState, SearchBox, useFilters } from "@/components/list";
 import { SupportTabs } from "@/components/support/SupportTabs";
 import { categoryName, needsStaff, PRIORITY_TONE, priorityName, STATUS_TONE, statusName } from "@/components/support/messages";
 
-const LIMIT = 20;
+const LIMIT = PAGE_SIZE;
 const options = (pairs) => pairs.map(([value, label]) => ({ value, label }));
 
 function Chip({ on, count, children, onClick }) {
@@ -72,8 +72,8 @@ export default function SupportTickets() {
               </Tr>
             ))}
           </tbody>
+          <Pager page={f.page} limit={LIMIT} total={q.data?.total} onPage={(p) => f.set("page", p)} />
         </Table>
-        <Pager page={f.page} limit={LIMIT} total={q.data?.total} onPage={(p) => f.set("page", p)} />
       </QueryState>
     </>
   );

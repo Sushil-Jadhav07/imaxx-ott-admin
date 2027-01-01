@@ -7,11 +7,11 @@ import { api, fmtDate, money } from "@/lib/client";
 import { ACCESS_TYPES, TITLE_STATUSES } from "@/contracts";
 import { BULK_MAX } from "@/lib/pricingForm";
 import { PageHead } from "@/components/ui";
-import { Pager, QueryState, SearchBox, useFilters } from "@/components/list";
+import { PAGE_SIZE, Pager, QueryState, SearchBox, useFilters } from "@/components/list";
 import { EditPrice } from "@/components/pricing/EditPrice";
 import { BulkPrice } from "@/components/pricing/BulkPrice";
 
-const LIMIT = 20;
+const LIMIT = PAGE_SIZE;
 const KEYS = ["q", "accessType", "status"];
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const accessName = Object.fromEntries(ACCESS_TYPES);
@@ -69,8 +69,8 @@ export default function Pricing() {
               </Tr>
             ))}
           </tbody>
+          <Pager page={f.page} limit={LIMIT} total={q.data?.total} onPage={(p) => f.set("page", p)} />
         </Table>
-        <Pager page={f.page} limit={LIMIT} total={q.data?.total} onPage={(p) => f.set("page", p)} />
       </QueryState>
       {edit && <EditPrice key={edit.titleId} row={edit} onClose={() => setEdit(null)} />}
       {bulk && <BulkPrice rows={[...picked.values()]} onClose={() => setBulk(false)} onSaved={(ids) => setPicked((m) => { const n = new Map(m); ids.forEach((i) => n.delete(i)); return n; })} />}

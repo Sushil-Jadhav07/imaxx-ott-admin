@@ -7,7 +7,7 @@ import { api, errMsg, money, useStaff } from "@/lib/client";
 import { newPlanBody, planChanges, planErrors, planForm } from "@/lib/billingForm";
 import { PLAN_PERIODS, VIDEO_QUALITIES } from "@/contracts";
 import { PageHead } from "@/components/ui";
-import { asList, QueryState } from "@/components/list";
+import { asList, Pager, QueryState, usePage } from "@/components/list";
 import { MoveButtons, moved } from "@/components/MoveButtons";
 import { useFormErrors } from "@/components/useFormErrors";
 
@@ -70,6 +70,7 @@ export default function Plans() {
   const [edit, setEdit] = useState(undefined); const [del, setDel] = useState(null);
   const q = useQuery({ queryKey: KEY, queryFn: async () => asList(await api.plans.list()) });
   const items = q.data ?? [];
+  const pg = usePage(items);
   const refresh = () => qc.invalidateQueries({ queryKey: KEY });
   const patch = useMutation({
     mutationFn: ({ id, isActive }) => api.plans.update(id, { isActive }),
@@ -90,9 +91,9 @@ export default function Plans() {
         <Table caption="Plans" tableClassName="min-w-[52rem]">
           <THead>{manage && <Th className="w-20">Order</Th>}<Th>Plan</Th><Th>Price</Th><Th>Includes</Th><Th className="text-right">Subscribers</Th><Th>Active</Th><Th><span className="sr-only">Actions</span></Th></THead>
           <tbody>
-            {items.map((plan, i) => (
+            {pg.rows.map((plan, j) => (
               <Tr key={plan.id}>
-                {manage && <Td><MoveButtons name={plan.name} index={i} count={items.length} disabled={reorder.isPending} onMove={(by) => reorder.mutate(moved(items, i, by))} /></Td>}
+                {manage && <Td><MoveButtons name={plan.name} index={pg.offset + j} count={items.length} disabled={reorder.isPending} onMove={(by) => reorder.mutate(moved(items, pg.offset + j, by))} /></Td>}
                 <Td><p className="font-medium">{plan.name}</p><p className="text-xs text-dim">{plan.code}</p>{plan.description && <p className="max-w-xs truncate text-xs text-dim">{plan.description}</p>}</Td>
                 <Td className="whitespace-nowrap">
                   <p className="font-semibold tabular-nums">{money(plan.price)}{plan.originalPrice != null && <s className="ml-2 font-normal text-dim">{money(plan.originalPrice)}</s>}</p>
@@ -108,6 +109,7 @@ export default function Plans() {
               </Tr>
             ))}
           </tbody>
+          <Pager {...pg.pager} />
         </Table>
       </QueryState>
       {edit !== undefined && <PlanDialog key={edit?.id ?? "new"} plan={edit} onClose={() => setEdit(undefined)} />}

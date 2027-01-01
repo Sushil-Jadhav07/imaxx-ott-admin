@@ -3,7 +3,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Button, ErrorState, Field, Input, Notice, Select, Skeleton, Switch, Textarea, useToast } from "@/ui";
+import { Button, ErrorState, Field, Input, Notice, Select, Switch, Textarea, useToast } from "@/ui";
 import { api, errMsg, useStaff } from "@/lib/client";
 import { ACCESS_TYPES, AGE_RATINGS, CONTENT_WARNINGS } from "@/contracts";
 import { formErrors, patchBody, toForm } from "@/lib/titleForm";
@@ -19,6 +19,7 @@ import { Seasons } from "@/components/content/Seasons";
 import { episodesQuery, seasonsQuery } from "@/components/content/series";
 import { VideoPanel, videosQuery } from "@/components/video/VideoPanel";
 import { SlugField } from "@/components/SlugField";
+import { FormSkeleton } from "@/components/Loaders";
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /** New server data replaces the fields the admin has not touched; their edits stay. */
@@ -73,7 +74,7 @@ function TitleEditor({ id }) {
   });
 
   if (q.isError && !q.data) return <ErrorState message={errMsg(q.error, CONTENT_MESSAGES)} onRetry={() => q.refetch()} />;
-  if (!q.data || !state) return <div aria-busy="true" aria-label="Loading"><Skeleton className="h-10 w-72" /><Skeleton className="mt-4 h-96" /></div>;
+  if (!q.data || !state) return <FormSkeleton />;
 
   const t = q.data; const f = state.form; const readOnly = !can("content.edit");
   const set = (k) => (v) => setState((s) => ({ ...s, form: { ...s.form, [k]: v } }));

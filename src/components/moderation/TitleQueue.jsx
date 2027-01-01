@@ -7,10 +7,10 @@ import { api, errMsg, fmtDateTime, useStaff } from "@/lib/client";
 import { REVIEW_QUEUE } from "@/contracts";
 import { missingLabel } from "@/lib/rules";
 import { missingList, REQUEST_NOTE_MAX, titleDecisionBody, titleDecisionErrors } from "@/lib/communityForm";
-import { Pager, QueryState, useFilters } from "@/components/list";
+import { PAGE_SIZE, Pager, QueryState, useFilters } from "@/components/list";
 import { MODERATION_MESSAGES, REVIEW_NAME, REVIEW_TONE } from "@/components/community/messages";
 
-const LIMIT = 20;
+const LIMIT = PAGE_SIZE;
 
 function Decision({ item, action, onClose }) {
   const { can } = useStaff(); const qc = useQueryClient(); const { toast } = useToast();
@@ -86,8 +86,8 @@ export default function TitleQueue() {
               </Tr>
             ))}
           </tbody>
+          <Pager page={f.page} limit={LIMIT} total={q.data?.total} onPage={(p) => f.set("page", p)} />
         </Table>
-        <Pager page={f.page} limit={LIMIT} total={q.data?.total} onPage={(p) => f.set("page", p)} />
       </QueryState>
       {dialog && <Decision key={`${dialog.item.title.id}${dialog.action}`} {...dialog} onClose={() => setDialog(null)} />}
     </>

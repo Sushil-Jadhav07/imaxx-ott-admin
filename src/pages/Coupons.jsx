@@ -7,7 +7,7 @@ import { api, errMsg, fmtDateTime, money, useStaff } from "@/lib/client";
 import { couponChanges, couponErrors, couponForm, newCouponBody } from "@/lib/billingForm";
 import { COUPON_TYPES } from "@/contracts";
 import { PageHead } from "@/components/ui";
-import { asList, QueryState, SearchBox, useFilters } from "@/components/list";
+import { asList, Pager, QueryState, SearchBox, useFilters, usePage } from "@/components/list";
 import { ChipPicker } from "@/components/content/ChipPicker";
 import { useFormErrors } from "@/components/useFormErrors";
 
@@ -66,6 +66,7 @@ export default function Coupons() {
   const filtered = Object.values(query).some(Boolean);
   const q = useQuery({ queryKey: ["coupons", query], queryFn: async () => asList(await api.coupons.list(query)) });
   const items = q.data ?? [];
+  const pg = usePage(items);
   const plans = useQuery({ queryKey: ["plans"], queryFn: async () => asList(await api.plans.list()), enabled: seePlans });
   const planNames = (ids) => (!ids.length ? "Every plan" : seePlans && plans.data ? ids.map((id) => plans.data.find((p) => p.id === id)?.name ?? "unknown plan").join(", ") : `${ids.length} plan${ids.length === 1 ? "" : "s"}`);
   return (
@@ -79,7 +80,7 @@ export default function Coupons() {
         <Table caption="Coupons" tableClassName="min-w-[56rem]">
           <THead><Th>Code</Th><Th>Offer</Th><Th>Plans</Th><Th>Valid</Th><Th>Uses</Th><Th>Status</Th><Th><span className="sr-only">Actions</span></Th></THead>
           <tbody>
-            {items.map((c) => (
+            {pg.rows.map((c) => (
               <Tr key={c.id}>
                 <Td><p className="font-semibold">{c.code}</p>{c.description && <p className="max-w-xs truncate text-xs text-dim">{c.description}</p>}</Td>
                 <Td className="whitespace-nowrap">{offer(c)}{c.firstTimeOnly && <span className="block text-xs text-dim">first-time subscribers</span>}</Td>
@@ -95,6 +96,7 @@ export default function Coupons() {
               </Tr>
             ))}
           </tbody>
+          <Pager {...pg.pager} />
         </Table>
       </QueryState>
       {edit !== undefined && <CouponDialog key={edit?.id ?? "new"} coupon={edit} plans={seePlans ? plans : null} onClose={() => setEdit(undefined)} />}

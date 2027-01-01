@@ -8,10 +8,10 @@ import { api, errMsg, fmtDateTime, useStaff } from "@/lib/client";
 import { REVIEW_STATUSES } from "@/contracts";
 import { humanize, reasonCounts, REVIEW_REASON_MAX, reviewBody, reviewReasonProblem } from "@/lib/communityForm";
 import { Card } from "@/components/ui";
-import { Pager, QueryState, SearchBox, useFilters } from "@/components/list";
+import { PAGE_SIZE, Pager, QueryState, SearchBox, useFilters } from "@/components/list";
 import { MODERATION_MESSAGES } from "@/components/community/messages";
 
-const LIMIT = 20;
+const LIMIT = PAGE_SIZE;
 const ACTIONS = {
   keep: { title: "Keep this review?", description: "It shows in the apps again and its open reports are cleared.", label: "Keep review" },
   hide: { title: "Hide this review?", description: "It leaves the apps. The author still sees it, marked as hidden.", label: "Hide review" },

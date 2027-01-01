@@ -7,7 +7,7 @@ import { api, fmtDate, fmtDateTime, useStaff } from "@/lib/client";
 import { rupees, userName, who } from "@/lib/customerForm";
 import { DEVICE_PLATFORMS, USER_STATUSES } from "@/contracts";
 import { Card, PageHead } from "@/components/ui";
-import { QueryState } from "@/components/list";
+import { Pager, QueryState, usePage } from "@/components/list";
 import { Entitlements } from "@/components/users/Entitlements";
 import { PaymentsTable } from "@/components/users/PaymentsTable";
 import { useUserActions } from "@/components/users/useUserActions";
@@ -28,6 +28,7 @@ function Profile({ data }) {
   const { can } = useStaff();
   const { user, profiles, devices, entitlements, autopay, payments, activity } = data;
   const actions = useUserActions(user);
+  const devicePage = usePage(devices);
   const manage = can("users.manage");
   const deleted = user.status === "deleted";
   const button = (type, label, variant = "secondary") => <Button variant={variant} disabled={actions.busy} onClick={() => actions.open(type)}>{label}</Button>;
@@ -73,7 +74,7 @@ function Profile({ data }) {
             <Table caption="Devices" tableClassName="min-w-[44rem]">
               <THead><Th>Device</Th><Th>Platform</Th><Th>Last seen</Th><Th>State</Th><Th><span className="sr-only">Actions</span></Th></THead>
               <tbody>
-                {devices.map((d) => (
+                {devicePage.rows.map((d) => (
                   <Tr key={d.id}>
                     <Td><p className="font-medium">{d.deviceName || "Unnamed device"}</p>{d.appVersion && <p className="text-xs text-dim">app {d.appVersion}</p>}</Td>
                     <Td className="text-muted">{platformLabel[d.platform] ?? d.platform}</Td>
@@ -83,6 +84,7 @@ function Profile({ data }) {
                   </Tr>
                 ))}
               </tbody>
+              <Pager {...devicePage.pager} />
             </Table>
           ) : <p className="text-sm text-muted">No devices.</p>}
         </Card>

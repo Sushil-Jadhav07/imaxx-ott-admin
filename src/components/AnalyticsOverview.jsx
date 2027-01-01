@@ -15,6 +15,7 @@ import { saveFile } from "@/lib/download";
 import { daysAgo, hours, planRows, rangeProblem, rangeQuery, TOP_TITLES, watchMismatches, watchView } from "@/lib/overview";
 import { BarChart, LineChart } from "@/components/charts";
 import { PageHead } from "@/components/ui";
+import { DashboardSkeleton } from "@/components/Loaders";
 
 const RANGES = [{ value: "7", label: "7 days" }, { value: "30", label: "30 days" }, { value: "90", label: "90 days" }];
 const CUSTOM = { value: "custom", label: <span className="inline-flex items-center gap-1.5"><CalendarDays className="size-3.5" aria-hidden />Custom</span>, aria: "Custom dates" };
@@ -257,6 +258,9 @@ export default function AnalyticsOverview() {
   };
 
   const moreLink = (to, label, perm) => (can(perm) ? <Link to={to} className="text-xs font-semibold text-amber-ink hover:underline">{label}</Link> : null);
+
+  // First load, nothing to show yet: the whole dashboard as a skeleton.
+  if (loading) return <DashboardSkeleton />;
 
   return (
     <>

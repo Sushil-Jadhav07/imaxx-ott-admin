@@ -7,12 +7,12 @@ import { dayEnd, dayStart, rupees } from "@/lib/customerForm";
 import { today } from "@/lib/download";
 import { ENTITLEMENT_KINDS, PAYMENT_PURPOSES, PAYMENT_STATUSES } from "@/contracts";
 import { PageHead } from "@/components/ui";
-import { Pager, QueryState, SearchBox, useFilters } from "@/components/list";
+import { PAGE_SIZE, QueryState, SearchBox, useFilters } from "@/components/list";
 import { DownloadButton } from "@/components/DownloadButton";
 import { PaymentsTable } from "@/components/users/PaymentsTable";
 import { PAYMENT_MESSAGES } from "@/components/users/messages";
 
-const LIMIT = 20;
+const LIMIT = PAGE_SIZE;
 const options = (pairs) => pairs.map(([value, label]) => ({ value, label }));
 
 export default function Transactions() {
@@ -39,8 +39,7 @@ export default function Transactions() {
       </div>
       {q.data && <p className="mb-3 text-sm text-muted">{q.data.total} payment{q.data.total === 1 ? "" : "s"} · Net revenue (paid minus refunded): <span className="font-semibold text-text">{rupees(q.data.netRevenue)}</span></p>}
       <QueryState query={q} isEmpty={!items.length} empty={filtered ? { title: "No payments match", text: "Change the search or the filters." } : { title: "No payments yet", text: "They appear here once users pay." }}>
-        <PaymentsTable items={items} showUser />
-        <Pager page={f.page} limit={LIMIT} total={q.data?.total} onPage={(p) => f.set("page", p)} />
+        <PaymentsTable items={items} showUser pager={{ page: f.page, limit: LIMIT, total: q.data?.total, onPage: (p) => f.set("page", p) }} />
       </QueryState>
     </>
   );

@@ -5,9 +5,9 @@ import { Link } from "react-router-dom";
 import { Badge, Table, Td, Th, THead, Tr } from "@/ui";
 import { api, fmtDateTime, useStaff } from "@/lib/client";
 import { fmtDuration } from "@/lib/rules";
-import { Pager, QueryState } from "@/components/list";
+import { PAGE_SIZE, Pager, QueryState } from "@/components/list";
 
-const LIMIT = 20;
+const LIMIT = PAGE_SIZE;
 const episodeText = (e) => `S${e.seasonNumber} E${e.episodeNumber} · ${e.title}`;
 
 export function WatchHistory({ userId }) {
@@ -35,8 +35,8 @@ export function WatchHistory({ userId }) {
             </Tr>
           ))}
         </tbody>
+        <Pager page={page} limit={LIMIT} total={q.data?.total} onPage={setPage} />
       </Table>
-      <Pager page={page} limit={LIMIT} total={q.data?.total} onPage={setPage} />
     </QueryState>
   );
 }

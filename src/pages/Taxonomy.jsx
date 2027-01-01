@@ -7,7 +7,7 @@ import { api, errMsg, useStaff } from "@/lib/client";
 import { changedFields, followSlug } from "@/lib/rules";
 import { SlugField } from "@/components/SlugField";
 import { PageHead } from "@/components/ui";
-import { asList, QueryState, SearchBox, useFilters } from "@/components/list";
+import { asList, Pager, QueryState, SearchBox, useFilters, usePage } from "@/components/list";
 import { ImageField } from "@/components/ImageField";
 
 const IN_USE = "Titles still use it, so it cannot be deleted. Deactivate it instead (turn off Active).";
@@ -143,6 +143,7 @@ function Taxonomy({ kind }) {
   const key = [kind, query];
   const q = useQuery({ queryKey: key, queryFn: async () => asList(await api[kind].list(query)) });
   const items = q.data ?? [];
+  const pg = usePage(items); // the server sends the whole list; it is paged here
   const patch = useMutation({
     mutationFn: ({ id, isActive }) => api[kind].update(id, { isActive }),
     onSuccess: (_d, x) => toast(x.isActive ? "Activated" : "Deactivated"),
@@ -194,7 +195,8 @@ function Taxonomy({ kind }) {
             <Th className="w-14"><span className="sr-only">Actions</span></Th>
           </THead>
           <tbody>
-            {items.map((item, i) => {
+            {pg.rows.map((item, j) => {
+              const i = pg.offset + j; // position in the whole list (ordering works across pages)
               const off = !item.isActive, img = conf.images && (item.thumbnailUrl || item.posterUrl || item.bannerUrl);
               return (
                 <Tr key={item.id} {...dragProps(item, i)} className={`${drag === i ? "opacity-40" : ""} ${over === i && drag !== null && drag !== i ? "shadow-[inset_0_2px_0_var(--color-amber)]" : ""}`}>
@@ -227,6 +229,7 @@ function Taxonomy({ kind }) {
               );
             })}
           </tbody>
+          <Pager {...pg.pager} />
         </Table>
       </QueryState>
       {edit !== undefined && <EditDialog key={edit?.id ?? "new"} kind={kind} item={edit} onClose={() => setEdit(undefined)} />}

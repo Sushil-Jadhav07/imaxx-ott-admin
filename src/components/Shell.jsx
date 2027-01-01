@@ -3,11 +3,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Bell, Building2, Radio, CircleHelp, Gift, IndianRupee, ShieldAlert, Clapperboard, CreditCard, Film, HardDrive, History, Languages, LayoutDashboard, LayoutTemplate, LogOut, Megaphone, Menu, KeyRound, LifeBuoy, Pin, PinOff, Receipt, Search, Settings, ShieldCheck, ContactRound, Tags, Shapes, TicketPercent, UserRound, Users, UserSquare2, X } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
-import { Button, ErrorState, Skeleton, ThemeToggle } from "@/ui";
+import { Button, ErrorState, ThemeToggle } from "@/ui";
 import { Brand } from "./Brand";
 import { api, errMsg, useStaff } from "@/lib/client";
 import { can } from "@/contracts";
 import { refreshPushToken } from "@/lib/staffPush";
+import { AppLoader } from "./Loaders";
 
 /** Only modules that exist in the API are listed, in sidebar order. perm: any one of the listed permissions opens the page. */
 const NAV = [
@@ -124,7 +125,7 @@ export function Shell({ children }) {
   };
   if (isLogin) return <main id="main">{children}</main>;
   if (error) return <div className="mx-auto max-w-xl p-8"><ErrorState message={errMsg(error)} onRetry={() => refetch()} /><Button variant="ghost" size="sm" className="mt-3" onClick={signOut}><LogOut className="size-4" aria-hidden />Sign out</Button></div>;
-  if (loading || !signedIn || !me) return <div className="p-8"><Skeleton className="h-10 w-64" /><Skeleton className="mt-4 h-72" /></div>;
+  if (loading || !signedIn || !me) return <AppLoader label="Loading your dashboard…" />;
   const items = NAV.filter((n) => can(me, n.perm));
   const groups = [...new Set(items.map((i) => i.group))];
   const need = permForPath(path);

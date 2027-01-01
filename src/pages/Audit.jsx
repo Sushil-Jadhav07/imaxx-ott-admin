@@ -3,9 +3,9 @@ import { Button, Field, Select, Table, Td, Th, THead, Tr } from "@/ui";
 import { api, fmtDateTime, useStaff } from "@/lib/client";
 import { toIstOffset } from "@/lib/rules";
 import { PageHead } from "@/components/ui";
-import { FilterInput, Pager, QueryState, useFilters } from "@/components/list";
+import { FilterInput, PAGE_SIZE, Pager, QueryState, useFilters } from "@/components/list";
 
-const LIMIT = 25;
+const LIMIT = PAGE_SIZE;
 const ACTIONS = ["auth.*", "staff.*", "role.*", "title.*", "season.*", "episode.*", "video.*", "image.*", "category.*", "language.*", "genre.*", "person.*"];
 const show = (v) => (v === null || v === undefined || v === "" ? "empty" : typeof v === "object" ? JSON.stringify(v) : String(v));
 
@@ -64,8 +64,8 @@ export default function Audit() {
               </Tr>
             ))}
           </tbody>
+          <Pager page={f.page} limit={LIMIT} total={q.data?.total} onPage={(p) => f.set("page", p)} />
         </Table>
-        <Pager page={f.page} limit={LIMIT} total={q.data?.total} onPage={(p) => f.set("page", p)} />
       </QueryState>
     </>
   );

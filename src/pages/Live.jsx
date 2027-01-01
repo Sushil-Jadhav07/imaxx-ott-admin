@@ -7,11 +7,11 @@ import { Badge, Button, Select, Table, Td, Th, THead, Tr } from "@/ui";
 import { api, fmtDateTime, useStaff } from "@/lib/client";
 import { LIVE_ACCESS, LIVE_STATUSES, LIVE_TONE, liveStatusLabel } from "@/lib/liveForm";
 import { PageHead } from "@/components/ui";
-import { Pager, QueryState, SearchBox, useFilters } from "@/components/list";
+import { PAGE_SIZE, Pager, QueryState, SearchBox, useFilters } from "@/components/list";
 import { LiveDialog } from "@/components/live/LiveDialog";
 import { isLiveNotConnected, liveRetry, LiveNotConnected } from "@/components/live/NotConnected";
 
-const LIMIT = 20;
+const LIMIT = PAGE_SIZE;
 
 export default function Live() {
   const { can } = useStaff(); const f = useFilters(); const navigate = useNavigate();
@@ -57,8 +57,8 @@ export default function Live() {
               </Tr>
             ))}
           </tbody>
+          <Pager page={f.page} limit={LIMIT} total={q.data?.total} onPage={(p) => f.set("page", p)} />
         </Table>
-        <Pager page={f.page} limit={LIMIT} total={q.data?.total} onPage={(p) => f.set("page", p)} />
       </QueryState>}
       {adding && !notConnected && <LiveDialog onClose={() => setAdding(false)} onSaved={(e) => e?.id && navigate(`/live/${e.id}`)} />}
     </>

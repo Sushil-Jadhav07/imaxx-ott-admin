@@ -8,11 +8,11 @@ import { api, fmtDate, useStaff } from "@/lib/client";
 import { CREATOR_STATUSES, CREATOR_TYPES } from "@/contracts";
 import { sharePercent } from "@/lib/communityForm";
 import { PageHead } from "@/components/ui";
-import { Pager, QueryState, SearchBox, useFilters } from "@/components/list";
+import { PAGE_SIZE, Pager, QueryState, SearchBox, useFilters } from "@/components/list";
 import { CreatorDialog } from "@/components/creators/CreatorDialog";
 import { CREATOR_TONE } from "@/components/community/messages";
 
-const LIMIT = 20;
+const LIMIT = PAGE_SIZE;
 const options = (pairs) => pairs.map(([value, label]) => ({ value, label }));
 
 export default function Creators() {
@@ -53,8 +53,8 @@ export default function Creators() {
               </Tr>
             ))}
           </tbody>
+          <Pager page={f.page} limit={LIMIT} total={q.data?.total} onPage={(p) => f.set("page", p)} />
         </Table>
-        <Pager page={f.page} limit={LIMIT} total={q.data?.total} onPage={(p) => f.set("page", p)} />
       </QueryState>
       {adding && <CreatorDialog onClose={() => setAdding(false)} onSaved={(c) => c?.id && navigate(`/creators/${c.id}`)} />}
     </>

@@ -7,7 +7,7 @@ import { api, errMsg, fmtDateTime, useStaff } from "@/lib/client";
 import { AD_PLATFORMS, NOTIFICATION_CATEGORIES, NOTIFICATION_STATUSES } from "@/contracts";
 import { APP_SCREENS, audienceBody, audienceProblem, AUDIENCE_TYPES, audienceText, blankNotification, channelsOf, LINK_TYPES, linkHelp, notificationBody, notificationErrors, notificationList } from "@/lib/notifyForm";
 import { Card, PageHead } from "@/components/ui";
-import { asList, Pager, QueryState } from "@/components/list";
+import { asList, PAGE_SIZE, Pager, QueryState } from "@/components/list";
 import { ImageField } from "@/components/ImageField";
 import { useFormErrors } from "@/components/useFormErrors";
 import { SupportTabs } from "@/components/support/SupportTabs";
@@ -150,7 +150,7 @@ function History() {
   // Reading the history also sends any scheduled notification that is due.
   const q = useQuery({
     queryKey: ["notifications", "history", status, page],
-    queryFn: async () => notificationList(await api.notifications.list({ status, page: page > 1 ? page : undefined })),
+    queryFn: async () => notificationList(await api.notifications.list({ status, page: page > 1 ? page : undefined, limit: PAGE_SIZE })),
     placeholderData: keepPreviousData,
     refetchInterval: (query) => (query.state.data?.items.some((n) => n.status === "sending") ? 4000 : false),
   });
@@ -173,7 +173,7 @@ function History() {
           ))}
         </ul>
         {items.some((n) => n.status === "scheduled") && <Notice tone="info" className="mt-3">{SCHEDULER_NOTE}</Notice>}
-        {q.data?.total !== undefined && <Pager page={page} limit={q.data.limit ?? Math.max(items.length, 1)} total={q.data.total} onPage={setPage} />}
+        {q.data?.total !== undefined && <Pager page={page} limit={q.data.limit ?? PAGE_SIZE} total={q.data.total} onPage={setPage} />}
       </QueryState>
       {open && <Detail id={open} onClose={() => setOpen(null)} />}
       <ConfirmDialog open={!!cancel} onClose={() => setCancel(null)} title="Cancel this scheduled notification?" description={cancel ? `"${cancel.title}" will not be sent.` : ""} confirmLabel="Cancel it" danger

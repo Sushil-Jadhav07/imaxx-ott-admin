@@ -7,10 +7,10 @@ import { api, errMsg, fmtDate, fmtDateTime, useStaff } from "@/lib/client";
 import { rupees } from "@/lib/customerForm";
 import { COIN_LIMIT, COIN_NOTE_MAX, coinBody, coinErrors, humanize, signedCoins } from "@/lib/communityForm";
 import { Card } from "@/components/ui";
-import { Pager } from "@/components/list";
+import { PAGE_SIZE, Pager } from "@/components/list";
 import { REWARD_MESSAGES } from "@/components/community/messages";
 
-const LIMIT = 10;
+const LIMIT = PAGE_SIZE;
 const FIELDS = ["amount", "note"];
 
 function Adjust({ userId, balance, onClose }) {
@@ -73,8 +73,8 @@ export default function UserCoins({ userId }) {
                     </Tr>
                   ))}
                 </tbody>
+                <Pager page={page} limit={LIMIT} total={d.total} onPage={setPage} />
               </Table>
-              <Pager page={page} limit={LIMIT} total={d.total} onPage={setPage} />
             </>
           ) : <p className="text-sm text-muted">No coin activity yet.</p>}
         </div>

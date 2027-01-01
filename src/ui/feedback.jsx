@@ -2,7 +2,8 @@ import { AlertTriangle, CheckCircle2, Info, Loader2 } from "lucide-react";
 import { cn } from "./cn";
 
 export function Skeleton({ className, ...p }) {
-  return <div aria-hidden className={cn("animate-pulse rounded-md bg-surface-3/70", className)} {...p} />;
+  // A soft light sweeps across the block (still with reduced motion, see styles.css).
+  return <div aria-hidden className={cn("relative overflow-hidden rounded-md bg-surface-3/60 after:absolute after:inset-0 after:animate-[imaxx-sheen_1.6s_ease-in-out_infinite] after:bg-linear-to-r after:from-transparent after:via-text/[0.06] after:to-transparent", className)} {...p} />;
 }
 export const Spinner = ({ className }) => <Loader2 role="status" aria-label="Loading" className={cn("size-5 animate-spin text-muted", className)} />;
 

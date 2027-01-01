@@ -9,10 +9,10 @@ import { Badge, Button, Dialog, Notice, Select, Skeleton, useToast } from "@/ui"
 import { api, errMsg, useStaff } from "@/lib/client";
 import { CREATOR_STAFF_MAX } from "@/lib/communityForm";
 import { Card } from "@/components/ui";
-import { FilterInput, Pager } from "@/components/list";
+import { FilterInput, PAGE_SIZE, Pager } from "@/components/list";
 import { CREATOR_MESSAGES } from "@/components/community/messages";
 
-const LIMIT = 20;
+const LIMIT = PAGE_SIZE;
 const person = (s) => ({ id: s.id, name: s.name, email: s.email, status: s.status });
 
 function Pick({ creator, onClose }) {

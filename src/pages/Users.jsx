@@ -7,11 +7,11 @@ import { dayEnd, dayStart, userName } from "@/lib/customerForm";
 import { today } from "@/lib/download";
 import { DEVICE_PLATFORMS, USER_SORTS, USER_STATUSES } from "@/contracts";
 import { PageHead } from "@/components/ui";
-import { asList, Pager, QueryState, SearchBox, useFilters } from "@/components/list";
+import { asList, PAGE_SIZE, Pager, QueryState, SearchBox, useFilters } from "@/components/list";
 import { DownloadButton } from "@/components/DownloadButton";
 import { STATUS_TONE, USER_MESSAGES } from "@/components/users/messages";
 
-const LIMIT = 20;
+const LIMIT = PAGE_SIZE;
 const statusLabel = Object.fromEntries(USER_STATUSES);
 const platformLabel = Object.fromEntries(DEVICE_PLATFORMS);
 const options = (pairs) => pairs.map(([value, label]) => ({ value, label }));
@@ -53,8 +53,8 @@ export default function Users() {
               </Tr>
             ))}
           </tbody>
+          <Pager page={f.page} limit={LIMIT} total={q.data?.total} onPage={(p) => f.set("page", p)} />
         </Table>
-        <Pager page={f.page} limit={LIMIT} total={q.data?.total} onPage={(p) => f.set("page", p)} />
       </QueryState>
     </>
   );

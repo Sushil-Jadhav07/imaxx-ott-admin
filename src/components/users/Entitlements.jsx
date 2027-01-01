@@ -2,6 +2,7 @@
 import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Badge, Button, ConfirmDialog, EmptyState, statusTone, Table, Td, Th, THead, Tr, useToast } from "@/ui";
+import { Pager, usePage } from "@/components/list";
 import { api, errMsg, fmtDateTime, useStaff } from "@/lib/client";
 import { USER_MESSAGES } from "./messages";
 
@@ -11,6 +12,7 @@ const nameOf = (e) => e.plan?.name || e.title?.title || e.kind;
 export function Entitlements({ userId, who, items }) {
   const { can } = useStaff(); const qc = useQueryClient(); const { toast } = useToast();
   const [target, setTarget] = useState(null);
+  const pg = usePage(items);
   const key = ["user-action", userId];
   const busy = useIsMutating({ mutationKey: key }) > 0;
   const revoke = useMutation({
@@ -25,7 +27,7 @@ export function Entitlements({ userId, who, items }) {
       <Table caption="Subscriptions, rentals and purchases">
         <THead><Th>Access</Th><Th>Period</Th><Th>Status</Th><Th>Source</Th><Th><span className="sr-only">Actions</span></Th></THead>
         <tbody>
-          {items.map((e) => (
+          {pg.rows.map((e) => (
             <Tr key={e.id}>
               <Td><p className="font-medium">{nameOf(e)}</p><p className="text-xs text-dim">{e.kind}{e.note ? `, ${e.note}` : ""}</p></Td>
               <Td className="whitespace-nowrap text-xs text-muted"><span className="block">From {fmtDateTime(e.startsAt)}</span><span className="block">{e.endsAt ? `Until ${fmtDateTime(e.endsAt)}` : "No end date"}</span></Td>
@@ -35,6 +37,7 @@ export function Entitlements({ userId, who, items }) {
             </Tr>
           ))}
         </tbody>
+        <Pager {...pg.pager} />
       </Table>
       <ConfirmDialog open={!!target} onClose={() => setTarget(null)} title={target ? `Revoke ${nameOf(target)}?` : "Revoke"} danger confirmLabel="Revoke access"
         description={target ? `${who} loses this ${target.kind} now, including downloads it allowed. This cannot be undone: access can only be granted again as a new entry.` : undefined}

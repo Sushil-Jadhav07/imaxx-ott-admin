@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Badge, Button, ConfirmDialog, Dialog, Field, Input, Notice, Select, statusTone, Table, Td, Th, THead, Tr, useToast } from "@/ui";
 import { api, errMsg, fmtDateTime, useStaff } from "@/lib/client";
 import { PageHead } from "@/components/ui";
-import { asList, Pager, QueryState, SearchBox, useFilters } from "@/components/list";
+import { asList, PAGE_SIZE, Pager, QueryState, SearchBox, useFilters } from "@/components/list";
 
 const MESSAGES = {
   SUPER_ADMIN_ONLY: "Only a Super Admin can assign the Super Admin role or change another Super Admin.",
@@ -15,7 +15,7 @@ const MESSAGES = {
   STAFF_NOT_FOUND: "This staff account no longer exists. Refresh the list.",
   ROLE_NOT_FOUND: "That role no longer exists. Refresh the page.",
 };
-const LIMIT = 20;
+const LIMIT = PAGE_SIZE;
 
 function InviteDialog({ open, onClose, roles }) {
   const qc = useQueryClient(); const { toast } = useToast();
@@ -122,8 +122,8 @@ export default function Staff() {
               </Tr>
             ))}
           </tbody>
+          <Pager page={f.page} limit={LIMIT} total={q.data?.total} onPage={(p) => f.set("page", p)} />
         </Table>
-        <Pager page={f.page} limit={LIMIT} total={q.data?.total} onPage={(p) => f.set("page", p)} />
       </QueryState>
       <InviteDialog open={invite} onClose={() => setInvite(false)} roles={roleList} />
       {picked && <ManageDialog key={picked.id} person={items.find((s) => s.id === picked.id) ?? picked} roles={roleList} onClose={() => setPicked(null)} />}

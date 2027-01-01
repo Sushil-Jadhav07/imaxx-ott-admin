@@ -6,10 +6,10 @@ import { Badge, Button, ConfirmDialog, cn, Select, Table, Td, Th, THead, Tr, use
 import { api, errMsg, fmtDateTime, useStaff } from "@/lib/client";
 import { REFERRAL_STATUSES } from "@/contracts";
 import { humanize, referralActions } from "@/lib/communityForm";
-import { Pager, QueryState, SearchBox, useFilters } from "@/components/list";
+import { PAGE_SIZE, Pager, QueryState, SearchBox, useFilters } from "@/components/list";
 import { REFERRAL_TONE, REWARD_MESSAGES } from "@/components/community/messages";
 
-const LIMIT = 20;
+const LIMIT = PAGE_SIZE;
 const who = (u) => u?.name || u?.email || "A viewer";
 
 function Person({ u }) {
@@ -66,8 +66,8 @@ export default function Referrals() {
               </Tr>
             ))}
           </tbody>
+          <Pager page={f.page} limit={LIMIT} total={q.data?.total} onPage={(p) => f.set("page", p)} />
         </Table>
-        <Pager page={f.page} limit={LIMIT} total={q.data?.total} onPage={(p) => f.set("page", p)} />
       </QueryState>
       {dialog && (
         <ConfirmDialog open onClose={() => setDialog(null)} danger={reject && dialog.r.status === "rewarded"} confirmLabel={reject ? "Reject" : "Approve and pay out"} optionalReason reasonLabel="Note (kept in the audit log)" reasonMaxLength={300}
