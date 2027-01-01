@@ -14,11 +14,11 @@ export function LogoCrop({ part, height, className = "" }) {
 }
 
 /** Header lockup, identical in structure to the Viewer's: logo mark + condensed wordmark. Colours come from tokens so it reads in both themes. */
-export function Brand() {
+export function Brand({ wordClassName = "" }) {
   return (
     <span className="inline-flex items-center gap-2 sm:gap-2.5">
       <LogoCrop part="icon" height="40px" />
-      <span className="font-brand text-[22px] leading-none tracking-[0.07em] text-text sm:text-[26px]">IMAXX<span className="ml-1.5 text-amber-ink">ADMIN</span></span>
+      <span className={`whitespace-nowrap font-brand text-[22px] leading-none tracking-[0.07em] text-text sm:text-[26px] ${wordClassName}`}>IMAXX<span className="ml-1.5 text-amber-ink">ADMIN</span></span>
     </span>
   );
 }

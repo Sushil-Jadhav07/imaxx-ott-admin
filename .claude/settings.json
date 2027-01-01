@@ -2,7 +2,9 @@
   "permissions": {
     "allow": [
       "Bash(node -e \"import\\('./src/routes/admin.routes.js'\\).then\\(\\(\\)=>console.log\\('admin routes ok'\\)\\).catch\\(e=>{console.error\\(e.message\\);process.exit\\(1\\)}\\)\")",
-      "Bash(timeout 60 node -e \"Promise.all\\(['./src/services/staffPush.service.js','./src/services/support.service.js','./src/services/moderation.service.js','./src/services/commerce/payments.service.js','./src/routes/admin.routes.js','./db/migrations/20261231000001_staff_push.js'].map\\(f=>import\\(f\\)\\)\\).then\\(\\(\\)=>{console.log\\('all modules linked'\\);process.exit\\(0\\)}\\).catch\\(e=>{console.error\\('ERR',e.message\\);process.exit\\(1\\)}\\)\")"
+      "Bash(timeout 60 node -e \"Promise.all\\(['./src/services/staffPush.service.js','./src/services/support.service.js','./src/services/moderation.service.js','./src/services/commerce/payments.service.js','./src/routes/admin.routes.js','./db/migrations/20261231000001_staff_push.js'].map\\(f=>import\\(f\\)\\)\\).then\\(\\(\\)=>{console.log\\('all modules linked'\\);process.exit\\(0\\)}\\).catch\\(e=>{console.error\\('ERR',e.message\\);process.exit\\(1\\)}\\)\")",
+      "Bash(sed -i '/^\\\\/\\\\*\\\\* What the server is likely to make the slug from a name; only shown as a hint. \\\\*\\\\/$/d; /^const slugify = \\(s\\) => String\\(s ?? \"\"\\).toLowerCase\\(\\).normalize\\(\"NFKD\"\\)/d' src/pages/Taxonomy.jsx)",
+      "Bash(sed -i 's#^import { changedFields } from \"@/lib/rules\";#import { changedFields, followSlug } from \"@/lib/rules\";\\\\nimport { SlugField } from \"@/components/SlugField\";#' src/pages/Taxonomy.jsx)"
     ],
     "additionalDirectories": [
       "D:\\Clients\\imaxx\\backend\\db\\migrations",

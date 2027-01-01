@@ -17,33 +17,81 @@ function smooth(pts) {
   return d;
 }
 
-/** Accessible SVG area chart. `data` is [isoDate, value]. A text summary is in <title>; each point has a native tooltip. */
-export function LineChart({ data, label, format = (n) => String(Math.round(n)), tone = 1, yLabel }) {
-  const id = useId(); const box = useRef(null); const [W, setW] = useState(640);
+/** Width of the element, following resizes. */
+function useWidth(initial = 640) {
+  const box = useRef(null); const [W, setW] = useState(initial);
   useEffect(() => { const el = box.current; if (!el) return; const ro = new ResizeObserver(([e]) => setW(Math.max(260, Math.round(e.contentRect.width)))); ro.observe(el); return () => ro.disconnect(); }, []);
-  const H = W < 420 ? 220 : 260, P = { l: yLabel && W >= 420 ? 58 : 44, r: 12, t: 12, b: 32 };
-  // Axis: four equal steps, each a tidy 1, 2, 2.5 or 5 times a power of ten, with the top tick at or above the data.
-  const raw = Math.max(1, ...data.map((d) => d[1])) / 4; const mag = Math.pow(10, Math.floor(Math.log10(raw)));
-  const max = ([1, 2, 2.5, 5, 10].find((m) => m * mag >= raw) ?? 10) * mag * 4;
-  const x = (i) => P.l + (data.length < 2 ? 0 : (i / (data.length - 1)) * (W - P.l - P.r));
+  return [box, W];
+}
+
+/** Axis top: four equal steps, each a tidy 1, 2, 2.5 or 5 times a power of ten, with the top tick at or above the data. */
+function niceMax(values) {
+  const raw = Math.max(1, ...values) / 4; const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  return ([1, 2, 2.5, 5, 10].find((m) => m * mag >= raw) ?? 10) * mag * 4;
+}
+
+/**
+ * Accessible SVG area chart. `data` is [isoDate, value]; or pass `series` ([{ label, data, color }], same dates in each)
+ * for several lines, the first one filled. A text summary is in <title>; each point has a native tooltip.
+ */
+export function LineChart({ data, series, label, format = (n) => String(Math.round(n)), tone = 1, yLabel, height }) {
+  const id = useId(); const [box, W] = useWidth();
+  const lines = series ?? [{ label, data, color: tone === 1 ? C.line1 : C.line2, fill: tone === 1 ? C.fill1 : C.fill2 }];
+  const base = lines[0]?.data ?? [];
+  const H = height ?? (W < 420 ? 220 : 260), P = { l: yLabel && W >= 420 ? 58 : 44, r: 12, t: 12, b: 32 };
+  const max = niceMax(lines.flatMap((s) => s.data.map((d) => d[1])));
+  const x = (i) => P.l + (base.length < 2 ? 0 : (i / (base.length - 1)) * (W - P.l - P.r));
   const y = (v) => P.t + (1 - v / max) * (H - P.t - P.b);
-  const pts = data.map((d, i) => [x(i), y(d[1])] );
-  const line = smooth(pts);
-  const area = data.length ? `${line} L${x(data.length - 1)},${H - P.b} L${x(0)},${H - P.b} Z` : "";
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * max);
-  const total = data.reduce((a, d) => a + d[1], 0);
-  const every = Math.max(1, Math.ceil(64 / Math.max(1, (W - P.l - P.r) / Math.max(1, data.length - 1)))); // at least ~64px between date labels
-  const stroke = tone === 1 ? C.line1 : C.line2; const fill = tone === 1 ? C.fill1 : C.fill2;
+  const every = Math.max(1, Math.ceil(64 / Math.max(1, (W - P.l - P.r) / Math.max(1, base.length - 1)))); // at least ~64px between date labels
+  const summary = lines.map((s) => `${s.label} total ${format(s.data.reduce((a, d) => a + d[1], 0))}`).join(", ");
   return (
     <figure ref={box}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={id} className="w-full">
-        <title id={id}>{label}. Total {format(total)} over {data.length} days.</title>
-        <defs><linearGradient id={`${id}g`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={fill} stopOpacity="0.42" /><stop offset="1" stopColor={fill} stopOpacity="0.02" /></linearGradient></defs>
+        <title id={id}>{label}. {summary} over {base.length} days.</title>
         {ticks.map((t) => <g key={t}><line x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} stroke={C.grid} strokeDasharray={t === 0 ? undefined : "4 4"} /><text x={P.l - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill={C.axis}>{format(t)}</text></g>)}
         {yLabel && W >= 420 && <text transform={`translate(12 ${(P.t + H - P.b) / 2}) rotate(-90)`} textAnchor="middle" fontSize="11" fill={C.axis}>{yLabel}</text>}
-        {data.map((d, i) => (i === data.length - 1 || (i % every === 0 && data.length - 1 - i >= every)) ? <text key={d[0]} x={x(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === data.length - 1 ? "end" : "middle"} fontSize="11" fill={C.axis}>{shortDate(d[0])}</text> : null)}
-        <path d={area} fill={`url(#${id}g)`} /><path d={line} fill="none" stroke={stroke} strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
-        {data.length <= 40 && data.map((d, i) => <circle key={d[0]} cx={x(i)} cy={y(d[1])} r="3" fill={stroke} stroke="var(--color-surface)" strokeWidth="1.5"><title>{shortDate(d[0])}: {format(d[1])}</title></circle>)}
+        {base.map((d, i) => (i === base.length - 1 || (i % every === 0 && base.length - 1 - i >= every)) ? <text key={d[0]} x={x(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === base.length - 1 ? "end" : "middle"} fontSize="11" fill={C.axis}>{shortDate(d[0])}</text> : null)}
+        {lines.map((s, n) => {
+          const line = smooth(s.data.map((d, i) => [x(i), y(d[1])]));
+          const fill = s.fill ?? s.color;
+          return (
+            <g key={s.label}>
+              {n === 0 && s.data.length > 0 && <><defs><linearGradient id={`${id}g`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={fill} stopOpacity={series ? 0.22 : 0.42} /><stop offset="1" stopColor={fill} stopOpacity="0.02" /></linearGradient></defs>
+                <path d={`${line} L${x(s.data.length - 1)},${H - P.b} L${x(0)},${H - P.b} Z`} fill={`url(#${id}g)`} /></>}
+              <path d={line} fill="none" stroke={s.color} strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
+              {s.data.length <= 40 && s.data.map((d, i) => <circle key={d[0]} cx={x(i)} cy={y(d[1])} r={series ? (i === s.data.length - 1 ? 3.5 : 0) : 3} fill={s.color} stroke="var(--color-surface)" strokeWidth="1.5"><title>{shortDate(d[0])}: {s.label} {format(d[1])}</title></circle>)}
+            </g>
+          );
+        })}
+      </svg>
+    </figure>
+  );
+}
+
+/** Vertical bars per day; `highlight` (an index) is drawn in amber, the rest in `color`. */
+export function BarChart({ data, label, format = (n) => String(Math.round(n)), color = "var(--color-chart-4)", highlight = -1, height }) {
+  const id = useId(); const [box, W] = useWidth();
+  const H = height ?? (W < 420 ? 220 : 260), P = { l: 40, r: 8, t: 12, b: 32 };
+  const max = niceMax(data.map((d) => d[1]));
+  const slot = (W - P.l - P.r) / Math.max(1, data.length); const bw = Math.max(2, Math.min(18, slot * 0.62));
+  const y = (v) => P.t + (1 - v / max) * (H - P.t - P.b);
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * max);
+  const every = Math.max(1, Math.ceil(56 / Math.max(1, slot)));
+  return (
+    <figure ref={box}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={id} className="w-full">
+        <title id={id}>{label}. Total {format(data.reduce((a, d) => a + d[1], 0))} over {data.length} days.</title>
+        {ticks.map((t) => <g key={t}><line x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} stroke={C.grid} strokeDasharray={t === 0 ? undefined : "4 4"} /><text x={P.l - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill={C.axis}>{format(t)}</text></g>)}
+        {data.map((d, i) => {
+          const cx = P.l + slot * i + slot / 2;
+          return (
+            <g key={d[0]}>
+              <rect x={cx - bw / 2} y={y(d[1])} width={bw} height={Math.max(0, H - P.b - y(d[1]))} rx={Math.min(3, bw / 2)} fill={i === highlight ? "var(--color-amber)" : color}><title>{shortDate(d[0])}: {format(d[1])}</title></rect>
+              {(i === data.length - 1 || (i % every === 0 && data.length - 1 - i >= every)) && <text x={cx} y={H - 8} textAnchor="middle" fontSize="11" fill={C.axis}>{shortDate(d[0])}</text>}
+            </g>
+          );
+        })}
       </svg>
     </figure>
   );

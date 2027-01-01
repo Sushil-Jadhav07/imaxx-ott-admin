@@ -64,6 +64,13 @@ export function changedFields(prev, next) {
   return out;
 }
 
+/** A slug made from a name: lowercase English letters and numbers joined by single dashes ("Action & Thriller" -> "action-thriller"). Empty for names with no English letters. */
+export const slugify = (s) => String(s ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 120);
+/** The slug after the name changes: it keeps following the name while it is empty or still the old name's slug; once typed by hand it stays. */
+export const followSlug = (slug, oldName, newName) => (!String(slug ?? "").trim() || slug === slugify(oldName) ? slugify(newName) : slug);
+/** Tidies a slug while it is typed: lower case, spaces and underscores to dashes, nothing else that a slug cannot hold. */
+export const typedSlug = (s) => String(s ?? "").toLowerCase().replace(/[\s_]+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/-{2,}/g, "-");
+
 /** "2026-12-25T00:00" (a datetime-local value, read as India time) -> "2026-12-25T00:00:00+05:30". */
 export const toIstOffset = (local) => (local ? `${local.length === 16 ? `${local}:00` : local}+05:30` : "");
 /** ISO instant -> the value a datetime-local input needs, in India time. */

@@ -51,17 +51,18 @@ export function asList(data) {
   throw new ApiClientError(200, "UNEXPECTED_RESPONSE", "The server answered with a list shape the API documents do not describe.");
 }
 
-export function Pager({ page, limit, total, onPage }) {
+/** `footer`: drawn as the bottom strip of a table card (no page count, a line above). */
+export function Pager({ page, limit, total, onPage, footer }) {
   const pages = Math.max(1, Math.ceil((total ?? 0) / limit));
   if (!total) return null;
   const from = (page - 1) * limit + 1, to = Math.min(total, page * limit);
   return (
-    <nav aria-label="Pagination" className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
-      <p>{from > total ? `${total} in total` : `${from}–${to} of ${total}`}</p>
+    <nav aria-label="Pagination" className={cn("flex flex-wrap items-center justify-between gap-3 text-sm text-muted", footer ? "border-t border-line-soft px-4 py-3" : "mt-4")}>
+      <p className="tabular-nums">{from > total ? `${total} in total` : `${from}–${to} of ${total}`}</p>
       <div className="flex items-center gap-2">
-        <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}><ChevronLeft className="size-4" aria-hidden />Previous</Button>
-        <span className="tabular-nums">Page {page} of {pages}</span>
-        <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next<ChevronRight className="size-4" aria-hidden /></Button>
+        <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>{!footer && <ChevronLeft className="size-4" aria-hidden />}Previous</Button>
+        {!footer && <span className="tabular-nums">Page {page} of {pages}</span>}
+        <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next{!footer && <ChevronRight className="size-4" aria-hidden />}</Button>
       </div>
     </nav>
   );

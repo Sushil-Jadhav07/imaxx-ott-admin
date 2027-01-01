@@ -1,12 +1,13 @@
 /** Image picker: upload (POST /admin/uploads/image), choose an earlier upload, or paste a URL. Saves the returned `url`. */
 import { useQuery } from "@tanstack/react-query";
-import { ImageOff, ImagePlus, Images, Link2, Trash2 } from "lucide-react";
+import { ImageOff, ImagePlus, Images, Link2, Trash2, UploadCloud } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { Button, Dialog, Input, Notice, Spinner } from "@/ui";
 import { api, errMsg } from "@/lib/client";
 import { imageFileProblem } from "@/lib/rules";
 import { asList, Pager, QueryState } from "@/components/list";
 
+const TILE = { poster: "aspect-[2/3]", banner: "aspect-[16/7]", thumbnail: "aspect-video", logo: "aspect-video", photo: "aspect-square" };
 const SHAPE = { poster: "aspect-[2/3] w-24", banner: "aspect-video w-44", thumbnail: "aspect-video w-40", logo: "aspect-video w-40", photo: "aspect-square w-24" };
 const MESSAGES = {
   INVALID_IMAGE: "That file is not a readable image.",
@@ -47,8 +48,9 @@ function Library({ kind, open, onClose, onPick }) {
   );
 }
 
-export function ImageField({ label, kind, value, onChange, disabled, hint }) {
-  const id = useId(); const input = useRef(null);
+/** `variant="tile"`: a full-width drop zone in the image's own shape, for roomy forms. */
+export function ImageField({ label, kind, value, onChange, disabled, hint, variant }) {
+  const id = useId(); const input = useRef(null); const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [noStorage, setNoStorage] = useState(false);
   const [byUrl, setByUrl] = useState(false); const [url, setUrl] = useState(""); const [library, setLibrary] = useState(false); const [broken, setBroken] = useState("");
   // Recommended shape and size per kind, asked once for every image field. Only a hint: nothing is shown if it fails.
@@ -69,6 +71,60 @@ export function ImageField({ label, kind, value, onChange, disabled, hint }) {
     if (!/^https?:\/\/\S+$/i.test(url.trim())) return setErr("Paste a full image address starting with https://");
     setErr(""); onChange(url.trim()); setUrl("");
   };
+
+  const specText = spec ? `${spec.recommendedAspect}${spec.widths?.length ? ` · ${Math.max(...spec.widths)}px+` : ""}` : "";
+  const shown = value && broken !== value;
+  const pickFile = () => input.current?.click();
+  const fileInput = <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload(f); }} />;
+
+  /* Tile: the whole box is the drop zone (click or drop a file); a filled tile shows its actions on hover or focus. */
+  if (variant === "tile") {
+    const icon = "grid size-8 place-items-center rounded-lg bg-black/55 text-white backdrop-blur transition-colors hover:bg-black/75";
+    return (
+      <div className="grid content-start gap-1.5" role="group" aria-labelledby={`${id}-label`}>
+        <div className="flex items-baseline justify-between gap-2">
+          <p id={`${id}-label`} className="text-[13px] font-medium text-muted">{label}</p>
+          {specText && <p className="truncate text-[11px] text-dim">{specText}</p>}
+        </div>
+        {fileInput}
+        <div onDragOver={(e) => { if (disabled) return; e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)}
+          onDrop={(e) => { e.preventDefault(); setDragging(false); const f = e.dataTransfer.files?.[0]; if (f && !disabled) upload(f); }}
+          className={`group/tile relative w-full overflow-hidden rounded-xl border transition-colors ${TILE[kind] ?? "aspect-video"} ${dragging ? "border-amber bg-amber/10" : shown ? "border-line" : "border-dashed border-line bg-surface-2 hover:border-amber/60 hover:bg-amber/5"}`}>
+          {busy ? <div className="grid size-full place-items-center"><Spinner /></div>
+            : shown ? <>
+              <img src={value} alt={label} className="size-full object-cover" onError={() => setBroken(value)} />
+              {!disabled && (
+                <div className="absolute inset-x-0 bottom-0 flex justify-end gap-1.5 bg-linear-to-t from-black/70 to-transparent p-2 opacity-0 transition-opacity group-hover/tile:opacity-100 group-focus-within/tile:opacity-100">
+                  <button type="button" className={icon} aria-label={`Replace ${label}`} title="Replace" onClick={pickFile}><ImagePlus className="size-4" /></button>
+                  <button type="button" className={icon} aria-label={`Choose an earlier ${label}`} title="Choose existing" onClick={() => setLibrary(true)}><Images className="size-4" /></button>
+                  <button type="button" className={`${icon} hover:bg-bad`} aria-label={`Remove ${label}`} title="Remove" onClick={() => onChange("")}><Trash2 className="size-4" /></button>
+                </div>
+              )}
+            </>
+            : <button type="button" disabled={disabled} onClick={pickFile} className="grid size-full place-content-center justify-items-center gap-1.5 p-3 text-center text-dim transition-colors hover:text-text">
+                {value ? <ImageOff className="size-6" aria-hidden /> : <span className="grid size-10 place-items-center rounded-full bg-surface-3 text-amber-ink transition-transform group-hover/tile:scale-110"><UploadCloud className="size-5" aria-hidden /></span>}
+                <span className="text-xs font-semibold text-text">{value ? "Image could not load" : `Upload ${label.toLowerCase()}`}</span>
+                <span className="text-[11px]">Click or drop a file</span>
+              </button>}
+        </div>
+        {!disabled && (
+          <div className="flex flex-wrap gap-x-3 text-xs">
+            <button type="button" onClick={() => setLibrary(true)} className="text-muted hover:text-amber-ink">Choose existing</button>
+            <button type="button" aria-expanded={byUrl} onClick={() => setByUrl((v) => !v)} className="text-muted hover:text-amber-ink">Paste URL</button>
+          </div>
+        )}
+        {noStorage && <Notice tone="warn">Image storage isn&apos;t set up on the server yet. Paste an image URL instead.</Notice>}
+        {byUrl && !disabled && (
+          <div className="flex gap-2">
+            <Input aria-label={`${label} URL`} placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyUrl(); } }} className="h-9" />
+            <Button size="sm" variant="secondary" onClick={applyUrl}>Use</Button>
+          </div>
+        )}
+        {err && <p role="alert" className="text-xs text-bad">{err}</p>}
+        {library && <Library kind={kind} open onClose={() => setLibrary(false)} onPick={onChange} />}
+      </div>
+    );
+  }
 
   return (
     <div className="grid content-start gap-2" role="group" aria-labelledby={`${id}-label`}>

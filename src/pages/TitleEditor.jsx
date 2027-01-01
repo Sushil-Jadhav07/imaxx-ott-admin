@@ -18,6 +18,7 @@ import { PublishPanel } from "@/components/content/PublishPanel";
 import { Seasons } from "@/components/content/Seasons";
 import { episodesQuery, seasonsQuery } from "@/components/content/series";
 import { VideoPanel, videosQuery } from "@/components/video/VideoPanel";
+import { SlugField } from "@/components/SlugField";
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /** New server data replaces the fields the admin has not touched; their edits stay. */
@@ -110,7 +111,8 @@ function TitleEditor({ id }) {
             <Card title="Basics">
               <div className="grid gap-4 sm:grid-cols-2">
                 {text("title", "Title", { wide: true })}
-                {text("slug", "Slug", { hint: "Address of the title page. Empty keeps the current one." })}
+                <SlugField value={f.slug} onChange={set("slug")} name={f.title} error={errors.slug} disabled={readOnly} placeholder={state.base.slug || "steel-city"}
+                  hint="The address of the title page. Changing it breaks old links. Empty keeps the current one." />
                 <Field label="Age rating">{(p) => <Select {...p} disabled={readOnly} value={f.ageRating} onChange={set("ageRating")} options={AGE_RATINGS} />}</Field>
                 {text("releaseYear", "Release year", { inputMode: "numeric" })}
                 {text("releaseDate", "Release date", { type: "date" })}

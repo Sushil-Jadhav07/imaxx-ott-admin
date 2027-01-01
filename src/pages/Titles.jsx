@@ -9,6 +9,8 @@ import { ACCESS_TYPES, SORTS, TITLE_STATUSES } from "@/contracts";
 import { PageHead } from "@/components/ui";
 import { asList, Pager, QueryState, SearchBox, useFilters } from "@/components/list";
 import { CONTENT_MESSAGES } from "@/components/content/messages";
+import { SlugField } from "@/components/SlugField";
+import { followSlug } from "@/lib/rules";
 
 const LIMIT = 20;
 const KEYS = ["search", "type", "status", "languageId", "categoryId", "genreId", "accessType", "featured", "comingSoon", "sort"];
@@ -16,21 +18,28 @@ const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
 function NewTitle({ type, onClose }) {
   const navigate = useNavigate(); const qc = useQueryClient();
-  const [kind, setKind] = useState(type || "movie"); const [title, setTitle] = useState(""); const [slug, setSlug] = useState(""); const [needSlug, setNeedSlug] = useState(false); const [err, setErr] = useState("");
+  const [kind, setKind] = useState(type || "movie"); const [title, setTitle] = useState(""); const [slug, setSlug] = useState(""); const [err, setErr] = useState(""); const [slugErr, setSlugErr] = useState("");
+  // The slug follows the title until it is typed by hand.
+  const changeTitle = (x) => { setSlug((s) => followSlug(s, title, x)); setTitle(x); };
   const create = useMutation({
     mutationFn: () => api.titles.create({ type: kind, title: title.trim(), ...(slug.trim() && { slug: slug.trim() }) }),
     onSuccess: (t) => { qc.invalidateQueries({ queryKey: ["titles"] }); navigate(`/content/${t.id}`); },
-    onError: (e) => { setErr(errMsg(e, CONTENT_MESSAGES)); if (e.code === "SLUG_REQUIRED" || e.code === "SLUG_TAKEN") setNeedSlug(true); },
+    onError: (e) => { const m = errMsg(e, CONTENT_MESSAGES); if (e.code === "SLUG_REQUIRED" || e.code === "SLUG_TAKEN") setSlugErr(m); else setErr(m); },
   });
-  const submit = (e) => { e.preventDefault(); setErr(""); if (!title.trim()) return setErr("Enter a title."); create.mutate(); };
+  const submit = (e) => {
+    e.preventDefault(); setErr(""); setSlugErr("");
+    if (!title.trim()) return setErr("Enter a title.");
+    if (slug.trim() && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug.trim())) return setSlugErr("Use lowercase English letters, numbers and dashes.");
+    create.mutate();
+  };
   return (
     <Dialog open onClose={onClose} title="New title" description="It is saved as a draft. Add the details next."
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button type="submit" form="new-title" loading={create.isPending}>Create draft</Button></>}>
       <form id="new-title" onSubmit={submit} noValidate className="grid gap-4">
         {err && <Notice tone="bad">{err}</Notice>}
         <Field label="Type" hint="Cannot be changed later.">{(p) => <Select {...p} value={kind} onChange={setKind} options={[{ value: "movie", label: "Movie" }, { value: "series", label: "Series" }]} />}</Field>
-        <Field label="Title">{(p) => <Input {...p} autoFocus value={title} onChange={(e) => setTitle(e.target.value)} />}</Field>
-        {needSlug && <Field label="Slug" hint="Lowercase English letters, numbers and dashes.">{(p) => <Input {...p} value={slug} onChange={(e) => setSlug(e.target.value)} />}</Field>}
+        <Field label="Title">{(p) => <Input {...p} autoFocus value={title} onChange={(e) => changeTitle(e.target.value)} />}</Field>
+        <SlugField value={slug} onChange={(x) => { setSlug(x); setSlugErr(""); }} name={title} error={slugErr || undefined} placeholder="steel-city" hint="The address of the title page. Left empty, the server makes one." />
       </form>
     </Dialog>
   );
