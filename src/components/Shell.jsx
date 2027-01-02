@@ -1,6 +1,6 @@
 import { cancelAllUploads } from "@/lib/uploads";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, Building2, Gem, Radio, CircleHelp, Gift, IndianRupee, ShieldAlert, Clapperboard, CreditCard, Film, HardDrive, History, Languages, LayoutDashboard, LayoutTemplate, LogOut, Megaphone, Menu, KeyRound, LifeBuoy, Pin, PinOff, Receipt, Search, Settings, ShieldCheck, ContactRound, Tags, Shapes, TicketPercent, UserRound, Users, UserSquare2, X } from "lucide-react";
+import { Bell, Building2, Gem, Inbox, Radio, CircleHelp, Gift, IndianRupee, ShieldAlert, Clapperboard, CreditCard, Film, HardDrive, History, Languages, LayoutDashboard, LayoutTemplate, LogOut, Megaphone, Menu, KeyRound, LifeBuoy, Pin, PinOff, Receipt, Search, Settings, ShieldCheck, ContactRound, Tags, Shapes, TicketPercent, UserRound, Users, UserSquare2, X } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { Button, ErrorState, ThemeToggle } from "@/ui";
@@ -34,6 +34,7 @@ const NAV = [
   { href: "/support/tickets", label: "Support tickets", icon: LifeBuoy, perm: "support.view", group: "Support" },
   { href: "/support/faqs", label: "FAQs", icon: CircleHelp, perm: ["support.view", "faqs.manage"], group: "Support" },
   { href: "/support/notifications", label: "Notifications", icon: Bell, perm: "notifications.send", group: "Support" },
+  { href: "/enquiries", label: "Website enquiries", icon: Inbox, perm: ["enquiries.view", "enquiries.manage"], group: "Support" },
   { href: "/users", label: "Users", icon: ContactRound, perm: "users.view", group: "Customers" },
   { href: "/user-access", label: "User access", icon: KeyRound, perm: "users.view", group: "Customers" },
   { href: "/staff", label: "Staff", icon: Users, perm: "staff.view", group: "Administration" },

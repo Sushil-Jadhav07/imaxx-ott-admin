@@ -300,6 +300,23 @@ export function createAdminApi(options = {}) {
       reorder: (ids) => put("/avatars/order", { ids }),
     },
 
+    /** Enquiries from the company website (imaxxtvdigital.com). Reading needs enquiries.view or enquiries.manage; changing needs enquiries.manage. */
+    enquiries: {
+      summary: () => get("/enquiries/summary"),
+      /** { formType?, status?, q?, assigned?: me | none | staffId, from?, to?, page, limit } (spam only with status=spam) */
+      list: (q) => get("/enquiries", q),
+      get: (i) => get(`/enquiries/${id(i)}`),
+      /** { status?, assignedTo?: staffId | null } */
+      update: (i, b) => patch(`/enquiries/${id(i)}`, b),
+      addNote: (i, body) => post(`/enquiries/${id(i)}/notes`, { body }),
+      remove: (i) => del(`/enquiries/${id(i)}`),
+      cv: (i) => download(`/enquiries/${id(i)}/cv`),
+      export: (q) => download("/enquiries/export", q),
+      settings: () => get("/enquiries/settings"),
+      /** { notifyEmails?: { default?: [], general?: [], … }, autoReply? } */
+      saveSettings: (b) => put("/enquiries/settings", b),
+    },
+
     images: {
       upload: (kind, blob) => post("/uploads/image", file({ kind, file: blob })),
       list: (q) => get("/media/images", q),

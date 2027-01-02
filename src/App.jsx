@@ -35,6 +35,7 @@ const Notifications = lazy(() => import("@/pages/Notifications"));
 const Moderation = lazy(() => import("@/pages/Moderation"));
 const Rewards = lazy(() => import("@/pages/Rewards"));
 const Store = lazy(() => import("@/pages/Store"));
+const Enquiries = lazy(() => import("@/pages/Enquiries"));
 const Creators = lazy(() => import("@/pages/Creators"));
 const Live = lazy(() => import("@/pages/Live"));
 const LiveDetail = lazy(() => import("@/pages/LiveDetail"));
@@ -110,6 +111,7 @@ export function App() {
             <Route path="/moderation" element={page("Moderation", <Moderation />)} />
             <Route path="/rewards" element={page("Rewards & referrals", <Rewards />)} />
             <Route path="/store" element={page("My Store", <Store />)} />
+            <Route path="/enquiries" element={page("Website enquiries", <Enquiries />)} />
             <Route path="/creators" element={page("Creators", <Creators />)} />
             <Route path="/creators/:id" element={page("Creator", <CreatorDetail />)} />
             <Route path="/live" element={page("Live events", <Live />)} />

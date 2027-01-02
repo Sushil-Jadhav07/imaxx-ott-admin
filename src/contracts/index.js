@@ -7,7 +7,7 @@ export const PERMISSIONS = [
   "users.view", "users.manage",
   "plans.manage", "pricing.manage", "coupons.manage", "transactions.view", "refunds.manage", "ads.manage",
   "rewards.view", "rewards.manage",
-  "support.view", "support.manage", "faqs.manage", "notifications.send",
+  "support.view", "support.manage", "faqs.manage", "notifications.send", "enquiries.view", "enquiries.manage",
   "staff.view", "staff.manage", "roles.manage", "settings.view", "settings.manage", "audit.view",
 ];
 
@@ -95,3 +95,7 @@ export const CREATOR_TYPES = [["individual", "Individual"], ["studio", "Studio"]
 /* ───────────── My Store (scratch cards) ───────────── */
 export const PRIZE_TYPES = [["cashback", "Cashback to wallet (₹)"], ["diamonds", "Diamonds"], ["coupon", "Coupon code"], ["gift", "Gift (you ship it)"], ["nothing", "Better luck next time"]];
 export const PRIZE_STATUSES = [["to_ship", "To ship"], ["awaiting_address", "Waiting for address"], ["shipped", "Shipped"], ["delivered", "Delivered"], ["cancelled", "Cancelled"]];
+
+/* ───────────── website enquiries (imaxxtvdigital.com forms) ───────────── */
+export const ENQUIRY_FORMS = [["general", "General enquiries"], ["meeting", "Meeting requests"], ["content_submission", "Content submissions"], ["production", "Production proposals"], ["advertising", "Advertising"], ["investor", "Investors"], ["partnership", "Partnerships"], ["job_application", "Job applications"], ["casting", "Casting"]];
+export const ENQUIRY_STATUSES = [["new", "New"], ["in_progress", "In progress"], ["replied", "Replied"], ["closed", "Closed"], ["spam", "Spam"]];
