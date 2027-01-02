@@ -1,4 +1,4 @@
-/** Coin and referral rules. Reading needs rewards.view; changing needs rewards.manage. Only the fields that changed are sent. */
+/** Diamond, referral, watch-reward and store rules. Reading needs rewards.view; changing needs rewards.manage. Only the fields that changed are sent. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button, ErrorState, Field, Input, Notice, Select, Skeleton, Switch, useToast } from "@/ui";
@@ -8,7 +8,7 @@ import { RULE_FIELDS, rulesChanges, rulesErrors, rulesForm } from "@/lib/communi
 import { Card } from "@/components/ui";
 import { REWARD_MESSAGES } from "@/components/community/messages";
 
-const TITLES = { referrals: "Referrals", coins: "Coins" };
+const TITLES = { referrals: "Referrals", coins: "Diamonds", watch: "Diamonds for watching", store: "My Store" };
 
 function Form({ rules }) {
   const { can } = useStaff(); const qc = useQueryClient(); const { toast } = useToast();
@@ -36,7 +36,7 @@ function Form({ rules }) {
     <form onSubmit={submit} noValidate className="grid gap-4">
       {!manage && <Notice tone="info">You can read the rules but not change them. Changing them needs the rewards.manage permission.</Notice>}
       {notice && <Notice tone="bad">{notice}</Notice>}
-      <Notice tone="info">Changes apply to future activity. Referrals already rewarded keep their coins.</Notice>
+      <Notice tone="info">Changes apply to future activity. Referrals already rewarded keep their diamonds. (Diamonds were called coins before; balances are the same.)</Notice>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
         {Object.entries(RULE_FIELDS).map(([group, fields]) => (
           <Card key={group} title={TITLES[group]}>

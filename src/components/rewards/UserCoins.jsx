@@ -18,7 +18,7 @@ function Adjust({ userId, balance, onClose }) {
   const [v, setV] = useState({ direction: "add", amount: "", note: "" }); const [errors, setErrors] = useState({}); const [notice, setNotice] = useState("");
   const save = useMutation({
     mutationFn: () => api.rewards.adjustCoins(userId, coinBody(v)),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["rewards", "coins", userId] }); qc.invalidateQueries({ queryKey: ["rewards", "stats"] }); toast(v.direction === "add" ? "Coins added" : "Coins removed"); onClose(); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["rewards", "coins", userId] }); qc.invalidateQueries({ queryKey: ["rewards", "stats"] }); toast(v.direction === "add" ? "Diamonds added" : "Diamonds removed"); onClose(); },
     onError: (e) => {
       const issues = Object.fromEntries((e.details?.issues ?? []).map((i) => [String(Array.isArray(i.path) ? i.path.at(-1) : i.path), i.message]).filter(([k]) => FIELDS.includes(k)));
       setErrors(issues); setNotice(Object.keys(issues).length ? "Check the marked fields." : errMsg(e, REWARD_MESSAGES));
@@ -28,16 +28,16 @@ function Adjust({ userId, balance, onClose }) {
     e.preventDefault(); setNotice("");
     const found = coinErrors(v); setErrors(found);
     if (Object.keys(found).length) { setNotice("Check the marked fields."); return; }
-    if (v.direction === "remove" && Number(v.amount) > balance) { setErrors({ amount: `The user has ${balance.toLocaleString("en-IN")} coins, so that many cannot be removed.` }); setNotice("Check the marked fields."); return; }
+    if (v.direction === "remove" && Number(v.amount) > balance) { setErrors({ amount: `The user has ${balance.toLocaleString("en-IN")} diamonds, so that many cannot be removed.` }); setNotice("Check the marked fields."); return; }
     save.mutate();
   };
   return (
-    <Dialog open onClose={onClose} title="Adjust coins" description="The change is added to the user's history with your note, and recorded in the audit log."
-      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button type="submit" form="coins-form" loading={save.isPending}>{v.direction === "add" ? "Add coins" : "Remove coins"}</Button></>}>
+    <Dialog open onClose={onClose} title="Adjust diamonds" description="The change is added to the user's history with your note, and recorded in the audit log."
+      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button type="submit" form="coins-form" loading={save.isPending}>{v.direction === "add" ? "Add diamonds" : "Remove diamonds"}</Button></>}>
       <form id="coins-form" onSubmit={submit} noValidate className="grid gap-4">
         {notice && <Notice tone="bad">{notice}</Notice>}
-        <Segmented label="Direction" value={v.direction} onChange={(d) => setV((s) => ({ ...s, direction: d }))} options={[{ value: "add", label: "Add coins" }, { value: "remove", label: "Remove coins" }]} />
-        <Field label="Coins" hint={`Up to ${COIN_LIMIT.toLocaleString("en-IN")} at a time`} error={errors.amount}>{(p) => <Input {...p} inputMode="numeric" autoFocus value={v.amount} onChange={(e) => setV((s) => ({ ...s, amount: e.target.value }))} />}</Field>
+        <Segmented label="Direction" value={v.direction} onChange={(d) => setV((s) => ({ ...s, direction: d }))} options={[{ value: "add", label: "Add diamonds" }, { value: "remove", label: "Remove diamonds" }]} />
+        <Field label="Diamonds" hint={`Up to ${COIN_LIMIT.toLocaleString("en-IN")} at a time`} error={errors.amount}>{(p) => <Input {...p} inputMode="numeric" autoFocus value={v.amount} onChange={(e) => setV((s) => ({ ...s, amount: e.target.value }))} />}</Field>
         <Field label="Note" hint="Why you are changing the balance, for example “Goodwill after the outage”" error={errors.note}>{(p) => <Textarea {...p} rows={3} maxLength={COIN_NOTE_MAX} value={v.note} onChange={(e) => setV((s) => ({ ...s, note: e.target.value }))} />}</Field>
       </form>
     </Dialog>
@@ -50,7 +50,7 @@ export default function UserCoins({ userId }) {
   const q = useQuery({ queryKey: ["rewards", "coins", userId, page], queryFn: () => api.rewards.coins(userId, { page, limit: LIMIT }), placeholderData: keepPreviousData });
   const d = q.data;
   return (
-    <Card title="Coins" actions={can("rewards.manage") && d && <Button size="sm" variant="secondary" onClick={() => setAdjust(true)}>Adjust coins</Button>}>
+    <Card title="Diamonds" actions={can("rewards.manage") && d && <Button size="sm" variant="secondary" onClick={() => setAdjust(true)}>Adjust diamonds</Button>}>
       {q.isPending ? <div aria-busy="true" aria-label="Loading"><Skeleton className="h-16" /><Skeleton className="mt-3 h-24" /></div> : q.isError ? <ErrorState message={errMsg(q.error)} onRetry={() => q.refetch()} /> : (
         <div className="grid gap-4">
           <dl className="grid grid-cols-3 gap-3 text-sm max-sm:grid-cols-1">
@@ -60,8 +60,8 @@ export default function UserCoins({ userId }) {
           </dl>
           {d.items?.length ? (
             <>
-              <Table caption="Coin history" className="border-0" tableClassName="min-w-[34rem]">
-                <THead><Th>When</Th><Th className="text-right">Coins</Th><Th>What</Th><Th>Note</Th><Th>Expires</Th></THead>
+              <Table caption="Diamond history" className="border-0" tableClassName="min-w-[34rem]">
+                <THead><Th>When</Th><Th className="text-right">Diamonds</Th><Th>What</Th><Th>Note</Th><Th>Expires</Th></THead>
                 <tbody>
                   {d.items.map((x) => (
                     <Tr key={x.id}>
@@ -76,7 +76,7 @@ export default function UserCoins({ userId }) {
                 <Pager page={page} limit={LIMIT} total={d.total} onPage={setPage} />
               </Table>
             </>
-          ) : <p className="text-sm text-muted">No coin activity yet.</p>}
+          ) : <p className="text-sm text-muted">No diamond activity yet.</p>}
         </div>
       )}
       {adjust && d && <Adjust userId={userId} balance={Number(d.balance) || 0} onClose={() => setAdjust(false)} />}

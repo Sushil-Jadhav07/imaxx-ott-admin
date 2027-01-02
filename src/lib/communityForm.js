@@ -60,20 +60,31 @@ export const missingList = (details) => (Array.isArray(details?.missing) ? detai
 export const RULE_FIELDS = {
   referrals: [
     ["enabled", "Referral programme on", "bool"],
-    ["referrerCoins", "Coins for the person who invites", "int", 0, 100000],
-    ["refereeCoins", "Coins for the person who joins", "int", 0, 100000],
+    ["referrerCoins", "Diamonds for the person who invites", "int", 0, 100000],
+    ["refereeCoins", "Diamonds for the person who joins", "int", 0, 100000],
     ["qualifyOn", "A referral counts", "choice"],
     ["applyWindowDays", "Days a code can be added after sign-up", "int", 1, 90],
     ["maxRewardsPerMonth", "Most rewards per referrer each month", "int", 1, 10000, "Further referrals are held for review."],
     ["holdFlagged", "Hold referrals with risk flags for review", "bool", undefined, undefined, "They are not paid out until staff decide."],
+    ["codeChangeDays", "Days before a chosen referral code can be changed again", "int", 0, 3650, "Viewers can pick their own code (like a username). 0 = any time. Old codes keep working."],
   ],
   coins: [
-    ["enabled", "Coins on", "bool"],
-    ["rupeesPerCoin", "Rupees one coin is worth", "number", 0, 100],
-    ["redeemEnabled", "Coins can be used at checkout", "bool"],
-    ["maxRedeemPercent", "Most of a price coins can pay (%)", "int", 1, 100],
-    ["minRedeemCoins", "Fewest coins that can be used at once", "int", 0, 100000],
-    ["expiryDays", "Days until coins expire", "int", 0, 3650, "0 means they never expire."],
+    ["enabled", "Diamonds on", "bool"],
+    ["rupeesPerCoin", "Rupees one diamond is worth at checkout", "number", 0, 100],
+    ["redeemEnabled", "Diamonds can be used at checkout", "bool"],
+    ["maxRedeemPercent", "Most of a price diamonds can pay (%)", "int", 1, 100],
+    ["minRedeemCoins", "Fewest diamonds that can be used at once", "int", 0, 100000],
+    ["expiryDays", "Days until diamonds expire", "int", 0, 3650, "0 means they never expire."],
+  ],
+  watch: [
+    ["enabled", "Diamonds for watching on", "bool"],
+    ["perMovie", "Diamonds for finishing a movie", "int", 0, 100000, "Once per movie per account."],
+    ["perEpisode", "Diamonds for finishing an episode", "int", 0, 100000, "Once per episode per account."],
+    ["minWatchPercent", "Share of the video really played (%)", "int", 10, 100, "Counted from playback, so skipping to the end earns nothing."],
+    ["maxRewardsPerDay", "Most watch rewards per account per day", "int", 1, 1000],
+  ],
+  store: [
+    ["enabled", "My Store open in the apps", "bool", undefined, undefined, "Viewers buy scratch cards with diamonds. Set the items under My Store."],
   ],
 };
 
@@ -120,8 +131,8 @@ export const COIN_LIMIT = 100000, COIN_NOTE_MAX = 300;
 /** direction: "add" | "remove". amount is typed without a sign. */
 export function coinErrors({ amount, note }) {
   const errors = {};
-  if (!isInt(amount) || Number(amount) <= 0) errors.amount = "Enter a whole number of coins above 0.";
-  else if (Number(amount) > COIN_LIMIT) errors.amount = `At most ${COIN_LIMIT.toLocaleString("en-IN")} coins at once.`;
+  if (!isInt(amount) || Number(amount) <= 0) errors.amount = "Enter a whole number of diamonds above 0.";
+  else if (Number(amount) > COIN_LIMIT) errors.amount = `At most ${COIN_LIMIT.toLocaleString("en-IN")} diamonds at once.`;
   if (!text(note)) errors.note = "Say why, so the history makes sense later.";
   else if (text(note).length > COIN_NOTE_MAX) errors.note = `Keep the note within ${COIN_NOTE_MAX} characters.`;
   return errors;

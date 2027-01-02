@@ -9,6 +9,7 @@ import { contactChanges, contactErrors, contactForm, LEGAL_LINKS, legalChanges, 
 import { Card, PageHead, Tabs } from "@/components/ui";
 import { asList, QueryState, useFilters } from "@/components/list";
 import { PagesPanel } from "@/components/pages/PagesPanel";
+import { AvatarsPanel } from "@/components/avatars/AvatarsPanel";
 import { useFormErrors } from "@/components/useFormErrors";
 
 const KEY = ["settings"];
@@ -205,7 +206,7 @@ function Integrations({ manage }) {
   );
 }
 
-const TABS = [["settings", "App settings"], ["pages", "Pages"], ["integrations", "Integrations"]];
+const TABS = [["settings", "App settings"], ["pages", "Pages"], ["avatars", "Avatars"], ["integrations", "Integrations"]];
 
 export default function Settings() {
   const { can } = useStaff();
@@ -243,6 +244,7 @@ export default function Settings() {
           <PagesPanel />
         </>
       )}
+      {tab === "avatars" && <AvatarsPanel manage={manage} />}
       {tab === "integrations" && (
         <>
           <h2 className="mb-3 text-lg font-semibold">Integrations</h2>

@@ -13,6 +13,7 @@ import { PaymentsTable } from "@/components/users/PaymentsTable";
 import { useUserActions } from "@/components/users/useUserActions";
 import { WatchHistory } from "@/components/users/WatchHistory";
 import UserCoins from "@/components/rewards/UserCoins";
+import UserWallet from "@/components/rewards/UserWallet";
 import { STATUS_TONE } from "@/components/users/messages";
 
 const statusLabel = Object.fromEntries(USER_STATUSES);
@@ -101,6 +102,7 @@ function Profile({ data }) {
         )}
 
         {!deleted && can(["rewards.view", "rewards.manage"]) && <UserCoins userId={user.id} />}
+        {!deleted && can(["rewards.view", "rewards.manage"]) && <UserWallet userId={user.id} />}
 
         {!deleted && <Card title="Watch history"><WatchHistory userId={user.id} /></Card>}
       </div>

@@ -232,6 +232,27 @@ export function createAdminApi(options = {}) {
       coins: (userId, q) => get(`/users/${id(userId)}/coins`, q),
       /** { amount: integer (negative removes), note } */
       adjustCoins: (userId, b) => post(`/users/${id(userId)}/coins`, b),
+      /** The IMAXX wallet (rupees, from scratch card cashback). */
+      wallet: (userId, q) => get(`/users/${id(userId)}/wallet`, q),
+      /** { amount: rupees (negative removes), note } */
+      adjustWallet: (userId, b) => post(`/users/${id(userId)}/wallet`, b),
+    },
+    /** My Store: scratch card categories (4 cards each) and the prizes won. Reading needs rewards.view or rewards.manage; changing needs rewards.manage. */
+    store: {
+      categories: () => get("/store/categories"),
+      /** { name, priceDiamonds, description?, imageUrl? } (starts switched off) */
+      createCategory: (b) => post("/store/categories", b),
+      /** { name?, priceDiamonds?, description?, imageUrl?, isActive? } (isActive true needs the 4 cards: 409 CARDS_REQUIRED) */
+      updateCategory: (i, b) => patch(`/store/categories/${id(i)}`, b),
+      removeCategory: (i) => del(`/store/categories/${id(i)}`),
+      reorder: (ids) => put("/store/categories/order", { ids }),
+      /** Exactly 4 of { label, prizeType: cashback | diamonds | coupon | gift | nothing, value?, couponCode?, imageUrl?, stock? } */
+      setCards: (i, cards) => put(`/store/categories/${id(i)}/cards`, { cards }),
+      stats: () => get("/store/stats"),
+      /** { status?, type?, q?, page, limit } */
+      prizes: (q) => get("/store/prizes", q),
+      /** { status?: shipped | delivered | cancelled, tracking?, note? } */
+      updatePrize: (i, b) => patch(`/store/prizes/${id(i)}`, b),
     },
     /**
      * Live events. Reading needs live.view or live.manage; everything else needs live.manage.
@@ -266,6 +287,17 @@ export function createAdminApi(options = {}) {
       setStatus: (i, b) => post(`/creators/${id(i)}/status`, b),
       /** { add?: titleIds, remove?: titleIds } */
       setTitles: (i, b) => post(`/creators/${id(i)}/titles`, b),
+    },
+
+    /** Profile pictures the apps offer. Reading needs settings.view or settings.manage; changing needs settings.manage. */
+    avatars: {
+      list: () => get("/avatars"),
+      /** { name, imageUrl?, group?, isKids?, isActive?, key? } (the key is generated when left out) */
+      create: (b) => post("/avatars", b),
+      update: (i, b) => patch(`/avatars/${id(i)}`, b),
+      /** 409 AVATAR_IN_USE while a profile uses it. */
+      remove: (i) => del(`/avatars/${id(i)}`),
+      reorder: (ids) => put("/avatars/order", { ids }),
     },
 
     images: {

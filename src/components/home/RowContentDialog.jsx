@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Badge, Button, ConfirmDialog, Dialog, Field, Input, Notice, Spinner, statusTone, useToast } from "@/ui";
+import { Badge, Button, ConfirmDialog, Dialog, Field, Input, Notice, Spinner, statusTone, Switch, useToast } from "@/ui";
 import { api, errMsg } from "@/lib/client";
 import { bannersBody, rowEntries } from "@/lib/homeForm";
 import { splitIssues } from "@/lib/rules";
@@ -44,12 +44,12 @@ export function RowContentDialog({ row, onClose }) {
     onMutate: () => setProblems({ fields: {}, notice: "" }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["home"] }); toast("Saved"); onClose(); },
     onError: (e) => {
-      const { fields, rest } = splitIssues(e.details, (path) => (/^banners\.\d+\.(imageUrl|headline|ctaLabel)$/.test(path) ? path : null));
+      const { fields, rest } = splitIssues(e.details, (path) => (/^banners\.\d+\.(imageUrl|mobileImageUrl|headline|ctaLabel)$/.test(path) ? path : null));
       setProblems({ fields, notice: rest.join(" · ") || (Object.keys(fields).length ? "Check the marked fields." : errMsg(e, HOME_MESSAGES)) });
     },
   });
   const set = (i, patch) => setEntries((list) => list.map((x, n) => (n === i ? { ...x, ...patch } : x)));
-  const add = (t) => setEntries((list) => [...list, { titleId: t.id, title: t.title, type: t.type, status: t.status, image: t.posterUrl || t.thumbnailUrl, imageUrl: "", headline: "", ctaLabel: "" }]);
+  const add = (t) => setEntries((list) => [...list, { titleId: t.id, title: t.title, type: t.type, status: t.status, image: t.posterUrl || t.thumbnailUrl, imageUrl: "", headline: "", ctaLabel: "", mobileImageUrl: "", playTrailer: false }]);
   const change = (next) => { setEntries(next); setProblems({ fields: {}, notice: "" }); };
   const heading = row.title || (banners ? "Hero banner" : "Row");
   return (
@@ -77,8 +77,15 @@ export function RowContentDialog({ row, onClose }) {
                     <Field label="Headline (optional)" error={problems.fields[`banners.${i}.headline`]}>{(p) => <Input {...p} maxLength={120} value={x.headline} onChange={(e) => set(i, { headline: e.target.value })} />}</Field>
                     <Field label="Button label (optional)" error={problems.fields[`banners.${i}.ctaLabel`]}>{(p) => <Input {...p} maxLength={40} value={x.ctaLabel} onChange={(e) => set(i, { ctaLabel: e.target.value })} />}</Field>
                     <div className="grid gap-1 sm:col-span-2">
-                      <ImageField label={`Custom image for ${x.title} (optional)`} kind="banner" value={x.imageUrl} onChange={(imageUrl) => set(i, { imageUrl })} hint="Without one, the title's banner is used." />
+                      <ImageField label={`Custom wide image for ${x.title} (optional)`} kind="banner" value={x.imageUrl} onChange={(imageUrl) => set(i, { imageUrl })} hint="16:9. Without one, the title's banner is used." />
                       {problems.fields[`banners.${i}.imageUrl`] && <p role="alert" className="text-xs text-bad">{problems.fields[`banners.${i}.imageUrl`]}</p>}
+                    </div>
+                    <div className="grid gap-1 sm:col-span-2">
+                      <ImageField label={`Phone image for ${x.title} (optional)`} kind="banner_mobile" value={x.mobileImageUrl} onChange={(mobileImageUrl) => set(i, { mobileImageUrl })} hint="4:5 portrait, for phones. Without one, the wide image is used." />
+                      {problems.fields[`banners.${i}.mobileImageUrl`] && <p role="alert" className="text-xs text-bad">{problems.fields[`banners.${i}.mobileImageUrl`]}</p>}
+                    </div>
+                    <div className="sm:col-span-2">
+                      <Switch label="Play the trailer behind the picture" description="Only when the title has a ready trailer" checked={x.playTrailer} onChange={(playTrailer) => set(i, { playTrailer })} />
                     </div>
                   </div>
                 )}

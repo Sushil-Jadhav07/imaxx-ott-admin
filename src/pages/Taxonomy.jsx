@@ -18,23 +18,29 @@ const MESSAGES = {
   SLUG_REQUIRED: "Type a slug: this name has no English letters.",
   ORDER_MISMATCH: "The list changed in the meantime. It was reloaded; try the move again.",
   CATEGORY_IN_USE: IN_USE, LANGUAGE_IN_USE: IN_USE, GENRE_IN_USE: IN_USE,
+  INVALID_COLOR: "Use a hex colour such as #1f3d42.",
 };
+const HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+/** #abc → #aabbcc, for the colour picker (it only takes the long form). */
+const longHex = (c) => (/^#[0-9a-fA-F]{3}$/.test(c) ? `#${[...c.slice(1)].map((x) => x + x).join("")}` : c);
 const IMAGES = [["posterUrl", "Poster", "poster"], ["bannerUrl", "Banner", "banner"], ["thumbnailUrl", "Thumbnail", "thumbnail"]];
 
+/** images: the artwork each kind takes (genres: one 16:9 tile picture). */
+const ALL_IMAGES = ["bannerUrl", "posterUrl", "thumbnailUrl"];
 const KINDS = {
-  categories: { title: "Categories", one: "category", sub: "Rows and menus in the apps, in this order.", dialog: "Shown as a row and a menu item in the apps.", manage: "categories.manage", reorder: true, search: true, images: true },
-  languages: { title: "Languages", one: "language", sub: "Content languages for browsing, audio languages for the player.", dialog: "Used to tag titles and to name audio tracks.", manage: "languages.manage", reorder: true, images: true },
-  genres: { title: "Genres", one: "genre", sub: "Shown alphabetically in the apps.", dialog: "Titles can have several genres.", manage: "content.edit" },
+  categories: { title: "Categories", one: "category", sub: "Rows and menus in the apps, in this order.", dialog: "Shown as a row and a menu item in the apps.", manage: "categories.manage", reorder: true, search: true, images: ALL_IMAGES },
+  languages: { title: "Languages", one: "language", sub: "Content languages for browsing, audio languages for the player.", dialog: "Used to tag titles and to name audio tracks.", manage: "languages.manage", reorder: true, images: ALL_IMAGES },
+  genres: { title: "Genres", one: "genre", sub: "Genre tiles and filters in the apps, in this order.", dialog: "Titles can have several genres. The picture and colour are used for the genre tile.", manage: "content.edit", reorder: true, images: ["thumbnailUrl"] },
 };
 
 const blank = (kind) => ({
   name: "", ...(kind !== "languages" && { slug: "" }), ...(kind === "categories" && { description: "" }),
   ...(kind === "languages" && { code: "", nativeName: "", isContent: true, isAudio: true }),
-  ...(kind !== "genres" && { posterUrl: "", bannerUrl: "", thumbnailUrl: "" }), isActive: true,
+  ...Object.fromEntries(KINDS[kind].images.map((k) => [k, ""])), color: "", isActive: true,
 });
 const toForm = (kind, item) => Object.fromEntries(Object.keys(blank(kind)).map((k) => [k, item[k] ?? blank(kind)[k]]));
 /** Text the server accepts as null to clear it. */
-const NULLABLE = ["description", "nativeName", "posterUrl", "bannerUrl", "thumbnailUrl"];
+const NULLABLE = ["description", "nativeName", "posterUrl", "bannerUrl", "thumbnailUrl", "color"];
 const clean = (v) => Object.fromEntries(Object.entries(v).map(([k, x]) => [k, typeof x === "string" ? (x.trim() || (NULLABLE.includes(k) ? null : "")) : x]));
 
 function EditDialog({ kind, item, onClose }) {
@@ -61,15 +67,17 @@ function EditDialog({ kind, item, onClose }) {
     if (!v.name.trim()) return setErr("Enter a name.");
     if (kind === "languages" && !/^[a-z]{2,3}(-[A-Z]{2})?$/.test(v.code.trim())) return setErr("Enter an ISO language code such as hi, ta, bho or en-IN.");
     if (v.slug?.trim() && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(v.slug.trim())) return setErr("A slug uses lowercase English letters, numbers and dashes.");
+    if (v.color.trim() && !HEX.test(v.color.trim())) return setErr(MESSAGES.INVALID_COLOR);
     save.mutate();
   };
   const image = (k) => { const [, label, imgKind] = IMAGES.find(([x]) => x === k); return <ImageField variant="tile" label={label} kind={imgKind} value={v[k]} onChange={set(k)} />; };
   const cover = v.bannerUrl || v.thumbnailUrl || v.posterUrl;
+  const tint = HEX.test(v.color.trim()) ? v.color.trim() : null;
   return (
     <Dialog open onClose={onClose} title={item ? `Edit ${item.name}` : `New ${conf.one}`} description={conf.dialog}
-      className={conf.images ? "w-[min(62rem,calc(100vw-2rem))]" : "w-[min(34rem,calc(100vw-2rem))]"}
+      className="w-[min(62rem,calc(100vw-2rem))]"
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button type="submit" form="tax-form" loading={save.isPending}>{item ? "Save changes" : `Create ${conf.one}`}</Button></>}>
-      <form id="tax-form" onSubmit={submit} noValidate className={`grid gap-6 ${conf.images ? "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]" : ""}`}>
+      <form id="tax-form" onSubmit={submit} noValidate className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div className="grid content-start gap-6">
           {err && <Notice tone="bad">{err}</Notice>}
           <Section title="Details">
@@ -87,6 +95,17 @@ function EditDialog({ kind, item, onClose }) {
               )}
             </div>
           </Section>
+          <Section title="Colour">
+            <Field label="Tile colour (optional)" hint="Shown behind the name on the tile, and instead of a picture when there is none. Hex, e.g. #1f3d42.">
+              {(p) => (
+                <div className="flex items-center gap-2">
+                  <input type="color" aria-label="Pick a colour" value={tint ? longHex(tint) : "#1f3d42"} onChange={(e) => set("color")(e.target.value)} className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-line bg-surface-2 p-1" />
+                  <Input {...p} className="font-mono" maxLength={7} placeholder="#1f3d42" value={v.color} onChange={(e) => set("color")(e.target.value)} />
+                  {v.color && <Button variant="ghost" size="sm" onClick={() => set("color")("")}>Clear</Button>}
+                </div>
+              )}
+            </Field>
+          </Section>
           {kind === "languages" && (
             <Section title="Used for">
               <div className="grid gap-3 sm:grid-cols-2">
@@ -100,18 +119,22 @@ function EditDialog({ kind, item, onClose }) {
           </Section>
         </div>
 
-        {conf.images && (
+        {(
           <div className="grid content-start gap-4 rounded-2xl border border-line-soft bg-bg/40 p-4">
             <Section title="Artwork">
-              <div className="grid gap-4">
-                {image("bannerUrl")}
-                <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4">{image("posterUrl")}{image("thumbnailUrl")}</div>
-              </div>
+              {kind === "genres"
+                ? image("thumbnailUrl")
+                : (
+                  <div className="grid gap-4">
+                    {image("bannerUrl")}
+                    <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4">{image("posterUrl")}{image("thumbnailUrl")}</div>
+                  </div>
+                )}
             </Section>
             <Section title="Preview">
               <div className="relative aspect-[16/7] overflow-hidden rounded-xl border border-line bg-surface-3">
-                {cover ? <img src={cover} alt="" className="absolute inset-0 size-full object-cover" /> : <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgb(255_179_60/0.25),transparent_60%)]" />}
-                <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/30 to-transparent" />
+                {cover ? <img src={cover} alt="" className="absolute inset-0 size-full object-cover" /> : tint ? <div className="absolute inset-0" style={{ background: tint }} /> : <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgb(255_179_60/0.25),transparent_60%)]" />}
+                <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/30 to-transparent" style={tint && cover ? { background: `linear-gradient(to top, ${tint}, transparent 75%)` } : undefined} />
                 <div className="absolute inset-x-0 bottom-0 p-3.5">
                   <p className="truncate font-display text-xl text-white">{v.name.trim() || `Your ${conf.one}`}{v.nativeName?.trim() && <span className="ml-2 text-base font-normal text-white/70">{v.nativeName}</span>}</p>
                   {v.description?.trim() && <p className="truncate text-xs text-white/70">{v.description}</p>}
@@ -190,14 +213,14 @@ function Taxonomy({ kind }) {
       <QueryState query={q} isEmpty={!items.length} empty={filtered ? { title: `No ${kind} match`, text: "Change the search or the filters." } : { title: `No ${kind} yet`, text: `Add the first ${conf.one}.` }}>
         <Table caption={conf.title} className="rounded-2xl bg-surface">
           <THead>
-            {canOrder && <Th className={kind === "categories" ? "w-24 pl-4" : "w-16 pl-4"}>Order</Th>}
+            {canOrder && <Th className={kind !== "languages" ? "w-24 pl-4" : "w-16 pl-4"}>Order</Th>}
             <Th className={canOrder ? "" : "pl-4"}>Name</Th><Th>{kind === "languages" ? "Code" : "Slug"}</Th>{kind === "languages" && <Th>Used for</Th>}<Th className="w-24">Active</Th>
             <Th className="w-14"><span className="sr-only">Actions</span></Th>
           </THead>
           <tbody>
             {pg.rows.map((item, j) => {
               const i = pg.offset + j; // position in the whole list (ordering works across pages)
-              const off = !item.isActive, img = conf.images && (item.thumbnailUrl || item.posterUrl || item.bannerUrl);
+              const off = !item.isActive, img = item.thumbnailUrl || item.posterUrl || item.bannerUrl;
               return (
                 <Tr key={item.id} {...dragProps(item, i)} className={`${drag === i ? "opacity-40" : ""} ${over === i && drag !== null && drag !== i ? "shadow-[inset_0_2px_0_var(--color-amber)]" : ""}`}>
                   {canOrder && (
@@ -205,7 +228,7 @@ function Taxonomy({ kind }) {
                       <span className="flex items-center gap-0.5 text-dim">
                         <span aria-hidden title={orderLocked ? undefined : "Drag to reorder"} onPointerDown={() => setArmed(item.id)} onPointerUp={() => setArmed(null)}
                           className={`grid size-7 place-items-center rounded-md ${orderLocked ? "opacity-40" : "cursor-grab hover:bg-surface-2 hover:text-text active:cursor-grabbing"}`}><GripVertical className="size-4" /></span>
-                        {kind === "categories" && <>
+                        {kind !== "languages" && <>
                           <button type="button" aria-label={`Move ${item.name} up`} disabled={orderLocked || i === 0} onClick={() => moveTo(i, i - 1)} className="grid size-6 place-items-center rounded-md hover:bg-surface-2 hover:text-text disabled:opacity-30 disabled:hover:bg-transparent"><ChevronUp className="size-3.5" /></button>
                           <button type="button" aria-label={`Move ${item.name} down`} disabled={orderLocked || i === items.length - 1} onClick={() => moveTo(i, i + 1)} className="grid size-6 place-items-center rounded-md hover:bg-surface-2 hover:text-text disabled:opacity-30 disabled:hover:bg-transparent"><ChevronDown className="size-3.5" /></button>
                         </>}
@@ -214,7 +237,9 @@ function Taxonomy({ kind }) {
                   )}
                   <Td className={canOrder ? "py-3" : "py-3 pl-4"}>
                     <div className="flex items-center gap-3">
-                      {conf.images && (img ? <img src={img} alt="" className={`size-10 shrink-0 rounded-md object-cover ${off ? "opacity-50 grayscale" : ""}`} /> : <span aria-hidden className="size-10 shrink-0 rounded-md bg-surface-3" />)}
+                      {img
+                        ? <img src={img} alt="" className={`size-10 shrink-0 rounded-md object-cover ${off ? "opacity-50 grayscale" : ""}`} style={item.color ? { boxShadow: `inset 0 -4px 0 ${item.color}` } : undefined} />
+                        : <span aria-hidden className={`size-10 shrink-0 rounded-md ${item.color ? "" : "bg-surface-3"} ${off ? "opacity-50" : ""}`} style={item.color ? { background: item.color } : undefined} />}
                       <div className="min-w-0">
                         <p className={off ? "font-medium text-muted" : "font-semibold"}>{item.name}{item.nativeName && <span className="ml-2 font-normal text-muted">{item.nativeName}</span>}</p>
                         {item.description && <p className="max-w-md truncate text-xs text-dim">{item.description}</p>}

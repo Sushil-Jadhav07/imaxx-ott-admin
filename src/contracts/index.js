@@ -43,13 +43,17 @@ export const SUBTITLE_MAX_BYTES = 2 * 1024 * 1024;
 export const HOME_PAGES = [["home", "Home"], ["movies", "Movies"], ["series", "Series"], ["kids", "Kids"]];
 export const ROW_TYPES = [
   ["hero_banner", "Hero banner"], ["curated", "Picked by hand"], ["top10", "Top 10"], ["category", "Category"], ["genre", "Genre"], ["language", "Language"],
-  ["new_releases", "New releases"], ["coming_soon", "Coming soon"], ["continue_watching", "Continue watching"], ["watchlist", "Watchlist"],
+  ["new_releases", "New releases"], ["coming_soon", "Coming soon"], ["trending", "Trending"], ["continue_watching", "Continue watching"], ["watchlist", "Watchlist"],
 ];
 /** Rows whose titles the admin sets by hand, with the most each one takes. */
 export const ROW_ITEM_LIMIT = { hero_banner: 10, curated: 50, top10: 10 };
 export const AUTO_ROW_TYPES = ["category", "genre", "language", "new_releases", "coming_soon"];
 /** Row types that need config.<key>: [key, label, api collection]. */
 export const ROW_REF = { category: ["categoryId", "Category", "categories"], genre: ["genreId", "Genre", "genres"], language: ["languageId", "Language", "languages"] };
+/** Trending rows and automatic Top 10: how far back viewing counts. */
+export const RANK_DAYS = [["1", "Last 24 hours"], ["7", "Last 7 days"], ["30", "Last 30 days"]];
+export const RANK_TYPES = [["", "Movies and series"], ["movie", "Movies only"], ["series", "Series only"]];
+export const TOP10_MODES = [["manual", "Picked by hand"], ["auto", "Automatic (most watched)"]];
 export const ROW_SORTS = [["newest", "Newest first"], ["title", "Title A to Z"], ["release", "Release date"]];
 export const CARD_STYLES = [["poster", "Poster"], ["landscape", "Landscape"], ["numbered", "Numbered"]];
 export const APP_PLATFORMS = [["mobile", "Mobile"], ["tv", "TV"], ["web", "Web"]];
@@ -87,3 +91,7 @@ export const REFERRAL_STATUSES = [["invited", "Invited"], ["verified", "Verified
 export const QUALIFY_ON = [["signup", "Right after the new user adds the code"], ["first_payment", "After the new user's first payment"]];
 export const CREATOR_STATUSES = [["pending", "Pending"], ["active", "Active"], ["suspended", "Suspended"]];
 export const CREATOR_TYPES = [["individual", "Individual"], ["studio", "Studio"]];
+
+/* ───────────── My Store (scratch cards) ───────────── */
+export const PRIZE_TYPES = [["cashback", "Cashback to wallet (₹)"], ["diamonds", "Diamonds"], ["coupon", "Coupon code"], ["gift", "Gift (you ship it)"], ["nothing", "Better luck next time"]];
+export const PRIZE_STATUSES = [["to_ship", "To ship"], ["awaiting_address", "Waiting for address"], ["shipped", "Shipped"], ["delivered", "Delivered"], ["cancelled", "Cancelled"]];

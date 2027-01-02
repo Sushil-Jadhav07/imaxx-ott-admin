@@ -4,7 +4,8 @@ import { ArrowDown, ArrowUp, Copy, ListOrdered, Pencil, Plus, Power, Trash2 } fr
 import { useState } from "react";
 import { Badge, Button, ConfirmDialog, Dialog, Field, KebabMenu, Notice, Segmented, Select, Switch, Table, Td, Th, THead, Tr, useToast } from "@/ui";
 import { api, errMsg, useStaff } from "@/lib/client";
-import { APP_PLATFORMS, HOME_PAGES, ROW_ITEM_LIMIT, ROW_REF, ROW_SORTS, ROW_TYPES } from "@/contracts";
+import { APP_PLATFORMS, HOME_PAGES, RANK_DAYS, ROW_ITEM_LIMIT, ROW_REF, ROW_SORTS, ROW_TYPES } from "@/contracts";
+import { isHandPicked, isRanked } from "@/lib/homeForm";
 import { PageHead } from "@/components/ui";
 import { asList, Pager, QueryState, useFilters, usePage } from "@/components/list";
 import { MoveButtons, moved } from "@/components/MoveButtons";
@@ -93,6 +94,11 @@ export default function HomeBuilder() {
 
   /** What fills the row: hand-picked titles, the viewer's own list, or the category / genre / language it follows and how. */
   const source = (row) => {
+    if (isRanked(row.type, row.config?.mode)) {
+      const days = Object.fromEntries(RANK_DAYS)[String(row.config?.days ?? 7)];
+      const lang = row.config?.languageId && lists.languages.data?.find((x) => x.id === row.config.languageId)?.name;
+      return ["Most watched", days?.toLowerCase(), row.config?.type === "movie" ? "movies" : row.config?.type === "series" ? "series" : null, lang, row.maxItems && `up to ${row.maxItems}`].filter(Boolean).join(" · ");
+    }
     if (ROW_ITEM_LIMIT[row.type]) {
       const hidden = row.items.filter((i) => !i.visibleInApps).length;
       return `${row.items.length} ${row.type === "hero_banner" ? "banner" : "title"}${row.items.length === 1 ? "" : "s"}${hidden ? `, ${hidden} hidden` : ""}`;
@@ -106,7 +112,7 @@ export default function HomeBuilder() {
   const schedule = (row) => (!row.startsAt && !row.endsAt ? null : [row.startsAt && `From ${dayMonth(row.startsAt)}`, row.endsAt && `until ${dayMonth(row.endsAt)}`].filter(Boolean).join(" · "));
   const actions = (row, i) => [
     { label: "Edit row", icon: <Pencil aria-hidden />, onSelect: () => setEdit(row) },
-    ROW_ITEM_LIMIT[row.type] && { label: row.type === "hero_banner" ? "Choose banners" : "Choose titles", icon: <ListOrdered aria-hidden />, onSelect: () => setContent(row) },
+    isHandPicked(row) && { label: row.type === "hero_banner" ? "Choose banners" : "Choose titles", icon: <ListOrdered aria-hidden />, onSelect: () => setContent(row) },
     { label: "Duplicate or copy to page", icon: <Copy aria-hidden />, onSelect: () => setCopy(row) },
     { label: "Move up", icon: <ArrowUp aria-hidden />, disabled: reorder.isPending || i === 0, onSelect: () => reorder.mutate({ page: screen, next: moved(rows, i, -1) }) },
     { label: "Move down", icon: <ArrowDown aria-hidden />, disabled: reorder.isPending || i === rows.length - 1, onSelect: () => reorder.mutate({ page: screen, next: moved(rows, i, 1) }) },
@@ -152,7 +158,7 @@ export default function HomeBuilder() {
         <div className="xl:sticky xl:top-20"><PagePreview key={screen} screen={screen} compact /></div>
       </div>
       {/* A new manual row opens its titles or banners straight away: an empty one is not shown in the apps. */}
-      {edit !== undefined && <RowDialog key={edit?.id ?? "new"} screen={screen} row={edit} lists={lists} onClose={() => setEdit(undefined)} onCreated={(row) => { if (ROW_ITEM_LIMIT[row.type]) setContent(row); }} />}
+      {edit !== undefined && <RowDialog key={edit?.id ?? "new"} screen={screen} row={edit} lists={lists} onClose={() => setEdit(undefined)} onCreated={(row) => { if (isHandPicked(row)) setContent(row); }} />}
       {content && <RowContentDialog key={content.id} row={content} onClose={() => setContent(null)} />}
       {copy && <DuplicateDialog row={copy} onClose={() => setCopy(null)} onDone={(page) => f.set("screen", page === "home" ? "" : page)} />}
       {copyPage && <CopyPageDialog screen={screen} rows={rows} onClose={() => setCopyPage(false)} onDone={(page) => f.set("screen", page === "home" ? "" : page)} />}

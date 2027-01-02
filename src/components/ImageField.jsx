@@ -7,8 +7,8 @@ import { api, errMsg } from "@/lib/client";
 import { imageFileProblem } from "@/lib/rules";
 import { asList, Pager, QueryState } from "@/components/list";
 
-const TILE = { poster: "aspect-[2/3]", banner: "aspect-[16/7]", thumbnail: "aspect-video", logo: "aspect-video", photo: "aspect-square" };
-const SHAPE = { poster: "aspect-[2/3] w-24", banner: "aspect-video w-44", thumbnail: "aspect-video w-40", logo: "aspect-video w-40", photo: "aspect-square w-24" };
+const TILE = { poster: "aspect-[2/3]", banner: "aspect-[16/7]", thumbnail: "aspect-video", logo: "aspect-video", photo: "aspect-square", banner_mobile: "aspect-[4/5]", avatar: "aspect-square" };
+const SHAPE = { poster: "aspect-[2/3] w-24", banner: "aspect-video w-44", thumbnail: "aspect-video w-40", logo: "aspect-video w-40", photo: "aspect-square w-24", banner_mobile: "aspect-[4/5] w-24", avatar: "aspect-square w-20 rounded-full" };
 const MESSAGES = {
   INVALID_IMAGE: "That file is not a readable image.",
   UNSUPPORTED_IMAGE_FORMAT: "Use a JPG, PNG, WebP or AVIF image.",

@@ -1,6 +1,6 @@
 import { cancelAllUploads } from "@/lib/uploads";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, Building2, Radio, CircleHelp, Gift, IndianRupee, ShieldAlert, Clapperboard, CreditCard, Film, HardDrive, History, Languages, LayoutDashboard, LayoutTemplate, LogOut, Megaphone, Menu, KeyRound, LifeBuoy, Pin, PinOff, Receipt, Search, Settings, ShieldCheck, ContactRound, Tags, Shapes, TicketPercent, UserRound, Users, UserSquare2, X } from "lucide-react";
+import { Bell, Building2, Gem, Radio, CircleHelp, Gift, IndianRupee, ShieldAlert, Clapperboard, CreditCard, Film, HardDrive, History, Languages, LayoutDashboard, LayoutTemplate, LogOut, Megaphone, Menu, KeyRound, LifeBuoy, Pin, PinOff, Receipt, Search, Settings, ShieldCheck, ContactRound, Tags, Shapes, TicketPercent, UserRound, Users, UserSquare2, X } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { Button, ErrorState, ThemeToggle } from "@/ui";
@@ -26,6 +26,7 @@ const NAV = [
   { href: "/live", label: "Live events", icon: Radio, perm: ["live.view", "live.manage"], group: "Community" },
   { href: "/transactions", label: "Transactions", icon: Receipt, perm: "transactions.view", group: "Money" },
   { href: "/rewards", label: "Rewards & referrals", icon: Gift, perm: ["rewards.view", "rewards.manage"], group: "Money" },
+  { href: "/store", label: "My Store", icon: Gem, perm: ["rewards.view", "rewards.manage"], group: "Money" },
   { href: "/plans", label: "Plans", icon: CreditCard, perm: "plans.manage", group: "Money" },
   { href: "/pricing", label: "Title pricing", icon: IndianRupee, perm: "pricing.manage", group: "Money" },
   { href: "/coupons", label: "Coupons", icon: TicketPercent, perm: "coupons.manage", group: "Money" },
